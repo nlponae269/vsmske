@@ -7,17 +7,16 @@ const SITE = ROOT;
 const isSite = url => url.startsWith(ROOT) || url === ROOT.slice(0, -1);
 
 /**
- * Вход через Google в окне программы Google не пускает («небезопасный браузер»), поэтому страницу входа
- * открываем в обычном браузере, а к state приписываем «vsdesk.»: сайт, получив ответ Google с такой меткой,
- * отдаёт его обратно программе по ссылке vsmske://auth#… (см. app.js, deskBack).
+ * Вход через Google: в окне программы Google не пускает, а переход «на Google и обратно на сайт» не разрешён в Google Cloud
+ * (redirect_uri_mismatch). Поэтому вместо страницы Google открываем в обычном браузере страницу сайта ?desklogin=<state>:
+ * там кнопка входа через обычное окно Google, и сайт отдаёт ответ программе ссылкой vsmske://auth#… (app.js, deskLoginGo).
  */
 function googleExternal(url) {
   let u;
   try { u = new URL(url); } catch (e) { return null; }
   if (u.hostname !== 'accounts.google.com') return null;
-  const st = u.searchParams.get('state');
-  if (st && !st.startsWith('vsdesk.')) u.searchParams.set('state', 'vsdesk.' + st);
-  return u.toString();
+  const st = u.searchParams.get('state') || '';
+  return ROOT + '?desklogin=' + encodeURIComponent(st.replace(/^vsdesk\./, ''));
 }
 
 /** vsmske://auth#id_token=…&state=… → адрес сайта с тем же ответом Google (его разбирает обычный код входа) */

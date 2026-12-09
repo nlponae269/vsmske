@@ -18,7 +18,7 @@
 «Друзья в сети», «Скоро дни рождения» (`bdayIn()`), «Возможно, вы знакомы» (`suggestions()`, скрыть на день — `vs_sug_hide`), «Тренды недели» (хэштеги загруженных записей). Окно «Что нового» — `WN_VER` 9.9.
 
 **Программа VСмске для macOS (9.9, `desktop/`):** окно Electron с сайтом (`links.js`: `SITE` = корень сайта; `npm test`), сборка `.github/workflows/desktop.yml` на `macos-latest` →
-`VSmske.dmg` (Intel + Apple Silicon, ad-hoc подпись `adhoc-sign.js`) в релиз `desktop`. Вход через Google — в обычном браузере с `state = vsdesk.…` (метка «Мига» — `desk.`),
+`VSmske.dmg` (Intel + Apple Silicon, ad-hoc подпись `adhoc-sign.js`) в релиз `desktop`. Вход через Google (9.9.1): адрес сайта НЕ разрешён в Google Cloud как redirect URI (redirect_uri_mismatch — переход `googleGo()` не работает нигде), поэтому программа открывает в браузере `?desklogin=<state>` — кнопка → `signInWithPopup` (через vsmske.firebaseapp.com, разрешено) → `deskLoginGo()` отдаёт id_token ссылкой `vsmske://auth#…`; старая метка `vsdesk.` тоже понимается,
 сайт (`deskBack` в app.js) отдаёт ответ программе ссылкой `vsmske://auth#…`; на Mac она приходит событием `open-url`. Android 3.17: игры, калькулятор, таймер и жребий убраны, экран без сети — просто «Нет интернета».
 
 Социальная сеть в духе ВКонтакте. Интерфейс полностью на русском языке.

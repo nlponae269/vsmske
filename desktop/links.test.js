@@ -11,12 +11,10 @@ test('сайт открывается в окне, чужие адреса — �
   assert.ok(!isSite('https://storage.yandexcloud.net/vsclips-video/app/Mig.apk'));
 });
 
-test('вход через Google уходит в браузер с меткой vsdesk.', () => {
-  const g = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=x&redirect_uri=' + encodeURIComponent('https://nlponae269.github.io/vsmske/') + '&state=abc&nonce=n';
-  const out = new URL(googleExternal(g));
-  assert.strictEqual(out.searchParams.get('state'), 'vsdesk.abc');
-  assert.strictEqual(out.searchParams.get('redirect_uri'), 'https://nlponae269.github.io/vsmske/');
-  assert.strictEqual(new URL(googleExternal(out.toString())).searchParams.get('state'), 'vsdesk.abc');   // второй раз не дописывается
+test('вход через Google уходит в браузер на страницу сайта ?desklogin=<state>', () => {
+  const g = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=x&redirect_uri=' + encodeURIComponent(SITE) + '&state=abc&nonce=n';
+  assert.strictEqual(googleExternal(g), SITE + '?desklogin=abc');
+  assert.strictEqual(googleExternal(g.replace('state=abc', 'state=vsdesk.abc')), SITE + '?desklogin=abc');
   assert.strictEqual(googleExternal('https://example.com/?state=1'), null);
   assert.strictEqual(googleExternal('не адрес'), null);
 });

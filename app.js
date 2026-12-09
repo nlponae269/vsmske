@@ -558,6 +558,19 @@ async function googleFinish(p) {
 // 9.9: программа VСмске для Mac (desktop/) открывает вход через Google в обычном браузере (в своём окне Google не пускает) с меткой vsdesk. в state —
 // такой ответ отдаём обратно программе ссылкой vsmske://auth (метку снимаем — программа сверит state со своим)
 let deskBack = null;
+// 9.9.1: адрес сайта не разрешён в Google Cloud как адрес возврата (redirect_uri_mismatch), поэтому программа открывает в браузере
+// эту страницу (?desklogin=<state>): кнопка → обычное окно входа Google (через vsmske.firebaseapp.com, оно разрешено) → токен уходит в программу
+const deskLogin = new URLSearchParams(location.search).get('desklogin');
+async function deskLoginGo(btn) {
+  btn.disabled = true;
+  try {
+    const res = await signInWithPopup(auth, new GoogleAuthProvider());
+    const idToken = GoogleAuthProvider.credentialFromResult(res)?.idToken;
+    if (!idToken) throw new Error('Google не вернул ключ входа');
+    deskBack = 'vsmske://auth#' + new URLSearchParams({ id_token: idToken, state: deskLogin }).toString();
+    history.replaceState(null, '', BASE); render(); location.href = deskBack;
+  } catch (e) { btn.disabled = false; const er = document.getElementById('deskErr'); if (er) er.textContent = errText(e); }
+}
 {
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.has('id_token') && (p.get('state') || '').startsWith('vsdesk.')) {
@@ -1244,6 +1257,14 @@ const loadingBox = (n = 2) => `<div class="sk-wrap" role="status" aria-label="З
 
 const playerKey = () => { const v = cache.video; return `${S.watchId}:${v ? (v.missing ? 'x' : v.source) : '-'}:${S.videoSrc ? 1 : 0}:${S.videoErr ? 1 : 0}`; };
 function render() {
+  if (deskLogin && !deskBack) {
+    app.innerHTML = `<div class="login"><div class="card pad" style="max-width:420px;margin:15vh auto;text-align:center">
+      <div class="logo-mark" style="width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center;font-size:24px">вс</div>
+      <h1 class="h">Вход в программу VСмске</h1><p class="muted">Нажмите кнопку и выберите аккаунт Google — программа на компьютере войдёт сама.</p>
+      <button class="btn" id="deskGo" style="margin-top:10px">Войти через Google</button><p class="small" id="deskErr" style="color:var(--md-err,#c00);margin-top:10px"></p></div></div>`;
+    document.getElementById('deskGo').onclick = e => deskLoginGo(e.currentTarget);
+    return;
+  }
   if (deskBack) { app.innerHTML = `<div class="login"><div class="card pad" style="max-width:420px;margin:15vh auto;text-align:center">
     <div class="logo-mark" style="width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center;font-size:24px">вс</div>
     <h1 class="h">Вход выполнен</h1><p class="muted">Вернитесь в программу VСмске на компьютере — вы уже вошли. Эту вкладку можно закрыть.</p>
