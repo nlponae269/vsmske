@@ -27,7 +27,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VСмске</title>
 <meta name="description" content="VСмске — социальная сеть: стена, лента друзей, лайки, комментарии и сообщения.">
-<meta name="theme-color" content="#140A24">
+<meta name="theme-color" content="#3B2BC8">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -37,14 +37,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&family=Unbounded:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=9.7">
-<link rel="stylesheet" href="material.css?v=9.7" id="skinMd">
-<link rel="stylesheet" href="warm.css?v=9.7" id="skinWarm">
-<link rel="stylesheet" href="paper.css?v=9.7" id="skinPaper">
-<link rel="stylesheet" href="player.css?v=9.7">
-<script>(function(){var k='warm';try{if(!localStorage.getItem('vs_skin91')){localStorage.setItem('vs_skin','warm');localStorage.setItem('vs_skin91','1')}var s=localStorage.getItem('vs_skin');k=s==='paper'||s==='lite'||s==='material'||s==='warm'?s:(localStorage.getItem('vs_lite')==='on'?'lite':'warm')}catch(e){}
-document.documentElement.dataset.skin=k;document.getElementById('skinPaper').disabled=k!=='paper';document.getElementById('skinMd').disabled=k!=='material'&&k!=='warm';document.getElementById('skinWarm').disabled=k!=='warm'})()</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Google+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&family=Unbounded:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=9.9">
+<link rel="stylesheet" href="material.css?v=9.9" id="skinMd">
+<link rel="stylesheet" href="warm.css?v=9.9" id="skinWarm">
+<link rel="stylesheet" href="paper.css?v=9.9" id="skinPaper">
+<link rel="stylesheet" href="nova.css?v=9.9" id="skinNova">
+<link rel="stylesheet" href="player.css?v=9.9">
+<script>(function(){var k='nova';try{if(!localStorage.getItem('vs_skin99')){localStorage.setItem('vs_skin','nova');localStorage.setItem('vs_skin99','1')}var s=localStorage.getItem('vs_skin');k=s==='paper'||s==='lite'||s==='material'||s==='warm'||s==='nova'?s:(localStorage.getItem('vs_lite')==='on'?'lite':'nova')}catch(e){}
+document.documentElement.dataset.skin=k;document.getElementById('skinPaper').disabled=k!=='paper';document.getElementById('skinMd').disabled=k!=='material'&&k!=='warm'&&k!=='nova';document.getElementById('skinWarm').disabled=k!=='warm';document.getElementById('skinNova').disabled=k!=='nova'})()</script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} img{max-width:100%} [hidden]{display:none!important}</style>
 <link rel="stylesheet" href="mig/mig.css?v=1.4" id="migCss" disabled>
 <script>
@@ -52,7 +53,7 @@ document.documentElement.dataset.skin=k;document.getElementById('skinPaper').dis
 (function () {
   var m = window.SITE_MODE, h = document.documentElement;
   if (m === 'mig') {
-    ['skinMd', 'skinWarm', 'skinPaper'].forEach(function (id) { document.getElementById(id).disabled = true; });
+    ['skinMd', 'skinWarm', 'skinPaper', 'skinNova'].forEach(function (id) { document.getElementById(id).disabled = true; });
     [].forEach.call(document.querySelectorAll('link[rel=stylesheet]'), function (l) { if (l.id !== 'migCss' && !/fonts\.googleapis/.test(l.href)) l.disabled = true; });
     document.getElementById('migCss').disabled = false;
     document.title = 'Миг — короткие видео';
@@ -76,7 +77,7 @@ document.documentElement.dataset.skin=k;document.getElementById('skinPaper').dis
 (function () {
   var m = window.SITE_MODE, sc = document.createElement('script'); sc.type = 'module';
   if (m === 'mig') { document.getElementById('app').hidden = true; sc.src = 'mig/app.js?v=1.4'; }
-  else { document.getElementById('mig').hidden = true; sc.src = 'app.js?v=9.8'; }
+  else { document.getElementById('mig').hidden = true; sc.src = 'app.js?v=9.9'; }
   document.body.appendChild(sc);
 })();
 </script>

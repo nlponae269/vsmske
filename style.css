@@ -1907,3 +1907,20 @@ mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;b
 .prof-banned .prof{text-align:center}
 .card.empty > .locked{min-height:0;background:none;padding:0}
 .trow.off .tcv-ph svg{width:22px!important;height:22px!important}
+
+/* ---------- 9.9: новые блоки ленты — друзья в сети, скоро дни рождения, «Возможно, вы знакомы», тренды недели (во всех дизайнах) ---------- */
+.feed-online .online-row{display:flex;gap:14px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}
+.feed-online .online-row::-webkit-scrollbar{display:none}
+.online-u{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:60px;color:inherit;text-decoration:none;position:relative}
+.online-u::after{content:"";position:absolute;top:42px;left:calc(50% + 16px);width:12px;height:12px;border-radius:50%;background:var(--ok,#16A34A);border:2px solid var(--surface,#fff)}
+.online-u span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bday-soon .row{margin-top:8px;gap:10px}
+.feed-sug .sug-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.feed-sug .sug{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px;border-radius:16px;background:var(--md-s-c,rgba(0,0,0,.04))}
+.feed-sug .sug a{font-weight:700}
+.feed-sug .sug .btn{width:100%}
+.feed-trends .trend-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.trend{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:var(--md-s-c,rgba(0,0,0,.05));font-weight:700;text-decoration:none}
+.trend .small{font-weight:800}
+[data-skin="nova"] .trend{background:var(--n-grad-soft);color:var(--md-on-s)}
+[data-skin="nova"] .trend .small{background:var(--n-grad);-webkit-background-clip:text;background-clip:text;color:transparent}

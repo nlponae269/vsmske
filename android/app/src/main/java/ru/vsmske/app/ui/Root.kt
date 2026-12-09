@@ -140,7 +140,7 @@ private fun Main(openPlayer: MutableState<Boolean>) {
                     bottomBar = {
                         Column {
                             AnimatedVisibility(!online && isTab, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                                OfflineStrip(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).then(if (!hasPlayer && tablet) Modifier.navigationBarsPadding() else Modifier)) { nav.navigate("offline") }
+                                OfflineStrip(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).then(if (!hasPlayer && tablet) Modifier.navigationBarsPadding() else Modifier))
                             }
                             if (MUSIC_ONLY && route == "music") MusicOnlyStrip(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).then(if (!hasPlayer) Modifier.navigationBarsPadding() else Modifier))
                             AnimatedVisibility(hasPlayer && !withInput, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
@@ -184,14 +184,7 @@ private fun Main(openPlayer: MutableState<Boolean>) {
                             composable("radio") { RadioScreen() }
                             composable("market") { MarketScreen() }
                             composable("answers") { AnswersScreen() }
-                            composable("games/2048") { Game2048Screen() }
-                            composable("games/ttt") { TttScreen() }
-                            composable("games/mines") { MinesScreen() }
-                            composable("calc") { CalcScreen() }
-                            composable("offline") { OfflineToolsScreen() }
                             composable("guests") { GuestsScreen() }
-                            composable("timer") { TimerScreen() }
-                            composable("dice") { DiceScreen() }
                             composable("q/{id}") { QuestionScreen(it.arguments?.getString("id") ?: "") }
                             composable("mail") { MailScreen() }
                             composable("mail/{id}") { MailReadScreen(it.arguments?.getString("id") ?: "") }

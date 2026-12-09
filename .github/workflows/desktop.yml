@@ -1,0 +1,46 @@
+# VСмске для macOS: при изменении desktop/ в main (или вручную) GitHub собирает программу на Mac
+# и кладёт VSmske.dmg (Intel и Apple Silicon) в релиз «desktop»:
+#   https://github.com/nlponae269/vsmske/releases/download/desktop/VSmske.dmg
+# Внутри — окно с сайтом VСмске; вход через Google — в обычном браузере и обратно по ссылке vsmske:// (app.js, deskBack).
+name: Программа для macOS
+
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Зависимости
+        run: npm ci --no-audit --no-fund
+      - name: Проверка ссылок
+        run: npm test
+      - name: Собрать VSmske.dmg (Intel и Apple Silicon)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'     # без платной подписи Apple: «ad-hoc» (adhoc-sign.js), macOS спросит «Открыть всё равно»
+        run: npm run dist:mac
+      - name: Выложить в Releases на GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop
+          name: VСмске для компьютера
+          make_latest: false
+          body: |
+            **VСмске для macOS** — скачайте **VSmske.dmg**, откройте и перетащите VСмске в «Программы».
+            При первом запуске: Системные настройки → Конфиденциальность и безопасность → «Открыть всё равно».
+            Подходит для Mac на Intel и на Apple Silicon (M1–M4).
+          files: desktop/dist/VSmske.dmg

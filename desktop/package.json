@@ -1,0 +1,89 @@
+{
+  "name": "vsmske-desktop",
+  "productName": "VSmske",
+  "version": "1.0.1",
+  "description": "VСмске — социальная сеть (для macOS и Windows)",
+  "author": "Darkew",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win --x64 --publish never",
+    "dist:mac": "electron-builder --mac --universal --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "ru.vsmske.desktop",
+    "productName": "VSmske",
+    "copyright": "Darkew",
+    "files": [
+      "main.js",
+      "links.js",
+      "icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "artifactName": "VSmske-Setup.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "VСмске",
+      "uninstallDisplayName": "VСмске",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "VSmske-Portable.exe"
+    },
+    "protocols": [
+      {
+        "name": "VСмске",
+        "schemes": [
+          "vsmske"
+        ]
+      }
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "icon-512.png",
+      "category": "public.app-category.social-networking",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "artifactName": "VSmske.dmg",
+      "title": "VСмске"
+    },
+    "afterSign": "adhoc-sign.js"
+  }
+}

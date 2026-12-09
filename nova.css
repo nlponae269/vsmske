@@ -1,0 +1,198 @@
+/* ==========================================================================
+   9.9 — дизайн «СИЯНИЕ» (по умолчанию, по просьбе владельца: «обнови дизайн с нуля, градиент синий–фиолетовый»).
+   Градиент от синего к фиолетовому на всём главном: кнопки, активные вкладки, боковая панель, свои сообщения, обложки.
+   Мягкие карточки без рамок, шрифт Onest, светлая и тёмная темы.
+   Раскладка — та же, что у Material You (mdShell в app.js, material.css включён вместе с этим файлом);
+   здесь переписаны роли --md-* и формы. Файл включён только при data-skin="nova".
+   Цвет оформления (data-accent) меняет пару цветов градиента: --n-a и --n-b.
+   ========================================================================== */
+:root:not(#vs)[data-skin="nova"]{
+  --n-a:#3B6BFF;--n-b:#8B3DFF;
+  --n-grad:linear-gradient(135deg,var(--n-a),var(--n-b));
+  --n-grad-soft:linear-gradient(135deg,color-mix(in srgb,var(--n-a) 14%,#fff),color-mix(in srgb,var(--n-b) 14%,#fff));
+  --n-mid:color-mix(in srgb,var(--n-a) 50%,var(--n-b));
+  --md-p:var(--n-mid);--md-on-p:#fff;
+  --md-pc:color-mix(in srgb,var(--n-mid) 14%,#fff);--md-on-pc:color-mix(in srgb,var(--n-mid) 70%,#000);
+  --md-sc:color-mix(in srgb,var(--n-mid) 10%,#fff);--md-on-sc:color-mix(in srgb,var(--n-mid) 65%,#000);
+  --md-t:#E11D73;--md-tc:#FFE3F0;--md-on-tc:#9D1453;
+  --md-s:#F3F4FB;--md-s-lowest:#fff;--md-s-low:#fff;--md-s-c:#F1F2FA;--md-s-high:#E9EAF5;--md-s-highest:#E0E2F0;
+  --md-on-s:#121331;--md-on-sv:#646887;--md-ol:#AEB2CC;--md-olv:#E4E6F2;
+  --md-inv-s:#121331;--md-inv-on:#F3F4FB;--md-inv-p:#A9B6FF;
+  --md-err:#E5484D;--md-err-c:#FFE5E5;--md-on-err-c:#8A1C1C;
+  --n-sh:0 1px 2px rgba(18,19,49,.04),0 10px 30px -14px rgba(40,44,120,.22);
+  --n-glow:0 12px 28px -12px color-mix(in srgb,var(--n-b) 70%,transparent);
+  --like:#F43F5E;--ok:#16A34A;--r:22px;--r-sm:14px;
+  --f-body:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-display:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --grad:var(--n-grad);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not(#vs)[data-skin="nova"]:not([data-theme="light"]){
+  --n-grad-soft:linear-gradient(135deg,color-mix(in srgb,var(--n-a) 22%,#0B0C1A),color-mix(in srgb,var(--n-b) 22%,#0B0C1A));
+  --md-p:color-mix(in srgb,var(--n-mid) 70%,#fff);--md-on-p:#0B0C1A;
+  --md-pc:color-mix(in srgb,var(--n-mid) 30%,#0B0C1A);--md-on-pc:color-mix(in srgb,var(--n-mid) 30%,#fff);
+  --md-sc:color-mix(in srgb,var(--n-mid) 20%,#15162B);--md-on-sc:color-mix(in srgb,var(--n-mid) 25%,#fff);
+  --md-t:#FF6FB0;--md-tc:#4A1530;--md-on-tc:#FFD1E6;
+  --md-s:#0B0C1A;--md-s-lowest:#07070F;--md-s-low:#14152A;--md-s-c:#1A1B33;--md-s-high:#22233E;--md-s-highest:#2B2C4A;
+  --md-on-s:#EEF0FF;--md-on-sv:#A2A6C8;--md-ol:#5A5E80;--md-olv:#25274A;
+  --md-inv-s:#EEF0FF;--md-inv-on:#14152A;--md-err:#FF8A8A;--md-err-c:#4A1717;--md-on-err-c:#FFD6D6;
+  --n-sh:none;--like:#FB7185;--ok:#4ADE80;color-scheme:dark}}
+:root:not(#vs)[data-skin="nova"][data-theme="dark"]{
+  --n-grad-soft:linear-gradient(135deg,color-mix(in srgb,var(--n-a) 22%,#0B0C1A),color-mix(in srgb,var(--n-b) 22%,#0B0C1A));
+  --md-p:color-mix(in srgb,var(--n-mid) 70%,#fff);--md-on-p:#0B0C1A;
+  --md-pc:color-mix(in srgb,var(--n-mid) 30%,#0B0C1A);--md-on-pc:color-mix(in srgb,var(--n-mid) 30%,#fff);
+  --md-sc:color-mix(in srgb,var(--n-mid) 20%,#15162B);--md-on-sc:color-mix(in srgb,var(--n-mid) 25%,#fff);
+  --md-t:#FF6FB0;--md-tc:#4A1530;--md-on-tc:#FFD1E6;
+  --md-s:#0B0C1A;--md-s-lowest:#07070F;--md-s-low:#14152A;--md-s-c:#1A1B33;--md-s-high:#22233E;--md-s-highest:#2B2C4A;
+  --md-on-s:#EEF0FF;--md-on-sv:#A2A6C8;--md-ol:#5A5E80;--md-olv:#25274A;
+  --md-inv-s:#EEF0FF;--md-inv-on:#14152A;--md-err:#FF8A8A;--md-err-c:#4A1717;--md-on-err-c:#FFD6D6;
+  --n-sh:none;--like:#FB7185;--ok:#4ADE80;color-scheme:dark}
+/* цвет оформления — другая пара градиента */
+:root[data-skin="nova"][data-accent="violet"]{--n-a:#7C3AED;--n-b:#DB2777}
+:root[data-skin="nova"][data-accent="green"]{--n-a:#0EA5E9;--n-b:#10B981}
+:root[data-skin="nova"][data-accent="orange"]{--n-a:#F97316;--n-b:#E11D48}
+:root[data-skin="nova"][data-accent="pink"]{--n-a:#EC4899;--n-b:#8B5CF6}
+
+/* ---------- Основа и типографика ---------- */
+[data-skin="nova"] body{font:500 15px/1.5 var(--f-body);letter-spacing:0;background:var(--md-s)}
+[data-skin="nova"] body::before{content:"";position:fixed;inset:-20vh -10vw auto auto;width:60vw;height:60vh;pointer-events:none;z-index:-1;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--n-b) 16%,transparent),transparent);filter:blur(10px)}
+[data-skin="nova"] :is(h1,h2,h3,.h){font-family:var(--f-display);font-weight:800;letter-spacing:-.02em}
+[data-skin="nova"] .brandh{font:800 28px/1.15 var(--f-display);letter-spacing:-.03em}
+[data-skin="nova"] .logo-mark{background:var(--n-grad);color:#fff;border-radius:12px;font-weight:800;letter-spacing:-.04em}
+[data-skin="nova"] .rip{display:none}
+
+/* ---------- Карточки ---------- */
+[data-skin="nova"] .card:not(.admin-card){background:var(--md-s-low);border:0;border-radius:22px;box-shadow:var(--n-sh)}
+[data-skin="nova"] .md-col > .card:has(> h1.brandh:first-child){background:none;box-shadow:none}
+[data-skin="nova"] .app-tile{background:var(--md-s-low);border:0;border-radius:22px;box-shadow:var(--n-sh);transition:transform .15s,box-shadow .2s}
+[data-skin="nova"] .app-tile:hover{border-radius:22px;transform:translateY(-3px);box-shadow:var(--n-glow);background:var(--md-s-low)}
+[data-skin="nova"] .app-tile .app-ico{background:var(--n-grad);color:#fff;border-radius:16px}
+
+/* ---------- Кнопки, поля, переключатели ---------- */
+[data-skin="nova"] .btn{height:42px;border-radius:14px;font-weight:700;letter-spacing:0;background:var(--n-grad);color:#fff;border:0;
+  box-shadow:var(--n-glow);transition:transform .12s,filter .15s,box-shadow .2s}
+[data-skin="nova"] .btn:hover{filter:brightness(1.07) saturate(1.05)}
+[data-skin="nova"] .btn:active:not(:disabled){border-radius:14px;transform:scale(.97)}
+[data-skin="nova"] .btn.sec{background:var(--md-s-c);color:var(--md-on-s);box-shadow:none}
+[data-skin="nova"] .btn.ghost{background:none;color:var(--md-p);box-shadow:none}
+[data-skin="nova"] .btn.danger{background:var(--md-err);box-shadow:none}
+[data-skin="nova"] .icon-btn{border-radius:12px}
+[data-skin="nova"] .icon-btn:active{border-radius:12px}
+[data-skin="nova"] .icon-btn.on{background:var(--md-sc);color:var(--md-p)}
+[data-skin="nova"] .pill{border:0;background:var(--md-s-c);color:var(--md-on-sv);font-weight:700;border-radius:99px}
+[data-skin="nova"] .pill:hover{color:var(--md-on-s)}
+[data-skin="nova"] .pill.liked{background:color-mix(in srgb,var(--like) 13%,transparent);color:var(--like)}
+[data-skin="nova"] .seg{border:0;background:var(--md-s-c);border-radius:14px;padding:4px;gap:4px}
+[data-skin="nova"] .seg button{border:0;border-radius:10px;height:34px;color:var(--md-on-sv);font-weight:700}
+[data-skin="nova"] .seg button.on{background:var(--n-grad);color:#fff;box-shadow:var(--n-glow)}
+[data-skin="nova"] .seg button.on::before{content:none}
+[data-skin="nova"] .tabs :is(button,a){border-radius:12px;background:var(--md-s-c);color:var(--md-on-sv);font-weight:700}
+[data-skin="nova"] .tabs :is(button,a).on{background:var(--n-grad);color:#fff;border-radius:12px}
+[data-skin="nova"] .tabs :is(button,a).on::before{content:none}
+[data-skin="nova"] :is(.field input,.field textarea,.field select,.cform input,.chat-form input,.chat-form textarea,.inp){background:var(--md-s-c);border:1px solid transparent;border-radius:14px;box-shadow:none}
+[data-skin="nova"] :is(.field input,.field textarea,.cform input,.chat-form input,.chat-form textarea,.inp):focus{border-color:var(--md-p);background:var(--md-s-lowest);box-shadow:0 0 0 4px color-mix(in srgb,var(--md-p) 16%,transparent)}
+[data-skin="nova"] :is(.cform input,.chat-form input){border-radius:99px}
+[data-skin="nova"] .field label{font-weight:700}
+[data-skin="nova"] .spin{background:none;border:3px solid var(--n-a)!important;border-right-color:var(--n-b)!important;border-bottom-color:transparent!important;border-radius:50%!important;animation:nspin .8s linear infinite}
+@keyframes nspin{to{transform:rotate(360deg)}}
+[data-skin="nova"] .badge{background:var(--n-grad);color:#fff}
+
+/* ---------- Записи, комментарии, профиль ---------- */
+[data-skin="nova"] .post-text{font-size:16px;line-height:1.6}
+[data-skin="nova"] .post-head .name{font-weight:800}
+[data-skin="nova"] .post-img,[data-skin="nova"] .post .imgs img{border-radius:18px}
+[data-skin="nova"] .comment .bubble{background:var(--md-s-c);border-radius:4px 16px 16px 16px}
+[data-skin="nova"] .cover{border-radius:22px 22px 0 0;margin:0;height:180px;background-image:var(--cover,var(--n-grad))}
+[data-skin="nova"] .prof > .av{-webkit-mask:none;mask:none;border:5px solid var(--md-s-low)!important;border-radius:50%}
+[data-skin="nova"] .prof-name{font-weight:800;letter-spacing:-.03em}
+[data-skin="nova"] .stats div{background:var(--md-s-c);border-radius:16px}
+[data-skin="nova"] .stats b{background:var(--n-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-skin="nova"] .card:not(.admin-card) > .facts dd{background:var(--md-s-c);border-radius:99px;font-weight:600}
+[data-skin="nova"] .story-ring{background:conic-gradient(from 210deg,var(--n-a),var(--n-b),#FF6FB0,var(--n-a))}
+
+/* ---------- Чаты ---------- */
+[data-skin="nova"] .dlist,[data-skin="nova"] .chat{border:0;border-radius:22px;box-shadow:var(--n-sh)}
+[data-skin="nova"] .ditem{border-radius:16px}
+[data-skin="nova"] .ditem.on{background:var(--md-sc);color:var(--md-on-s)}
+[data-skin="nova"] .msgs:not(.wall){background:var(--md-s-c)}
+[data-skin="nova"] .msg{background:var(--md-s-lowest);color:var(--md-on-s);border-radius:6px 18px 18px 18px;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+[data-skin="nova"] .msg.me{background:var(--n-grad);color:#fff;border-radius:18px 6px 18px 18px}
+[data-skin="nova"] .msg.me a{color:#fff;text-decoration:underline}
+[data-skin="nova"] .msg:not(.me){border-bottom-left-radius:18px}
+
+/* ---------- Окна, подсказки, плеер ---------- */
+[data-skin="nova"] .ov-in.modal{background:var(--md-s-low);border:0;border-radius:26px;box-shadow:0 30px 80px -30px rgba(20,20,70,.5)}
+[data-skin="nova"] .toast{background:var(--md-inv-s);color:var(--md-inv-on);border-radius:14px;font-weight:600}
+[data-skin="nova"] .mbar{background:var(--md-s-low);border:0;border-radius:22px;box-shadow:0 20px 50px -18px rgba(20,20,70,.4)}
+[data-skin="nova"] .mbar-play{background:var(--n-grad);color:#fff;border-radius:50%}
+[data-skin="nova"] .md-sheet{background:var(--md-s-low);border-radius:26px 26px 0 0}
+[data-skin="nova"] .md-drawer{background:var(--md-s-low);border-radius:0 26px 26px 0}
+[data-skin="nova"] .md-item{height:48px;border-radius:14px;font-weight:650}
+[data-skin="nova"] .md-item.on{background:var(--n-grad);color:#fff}
+[data-skin="nova"] :is(.mus-tile,.mus-friend){border:0;border-radius:22px;box-shadow:var(--n-sh)}
+[data-skin="nova"] :is(.mus-hero,.mus-head,.mh-stream){border-radius:26px!important}
+[data-skin="nova"] .mh-stream{background:var(--n-grad)!important}
+[data-skin="nova"] .trow{border-radius:14px}
+[data-skin="nova"] .trow.cur{background:var(--md-sc)}
+[data-skin="nova"] :is(.vhero,.player){border-radius:22px}
+[data-skin="nova"] :is(.vthumb,.vclip-img){border-radius:18px}
+
+/* ---------- Вход ---------- */
+[data-skin="nova"] .login{background:var(--n-grad-soft)}
+[data-skin="nova"] .login::before{background:color-mix(in srgb,var(--n-a) 30%,transparent);border-radius:50%;filter:blur(30px)}
+[data-skin="nova"] .login::after{background:color-mix(in srgb,var(--n-b) 26%,transparent);border-radius:50%;filter:blur(30px)}
+[data-skin="nova"] .login .card:not(.admin-card){border-radius:26px;box-shadow:0 30px 80px -30px rgba(40,40,120,.35)}
+[data-skin="nova"] .hero h1{font-weight:800;letter-spacing:-.045em}
+[data-skin="nova"] .hero .logo-mark{box-shadow:var(--n-glow)}
+[data-skin="nova"] .auth-tabs{border-radius:14px}
+[data-skin="nova"] .auth-tabs button{border-radius:10px;font-weight:700}
+[data-skin="nova"] .gbtn{border-radius:14px;border-color:var(--md-olv);font-weight:700;background:var(--md-s-lowest);color:var(--md-on-s);box-shadow:none}
+
+/* ---------- Каркас: тёмная градиентная боковая панель на компьютере ---------- */
+[data-skin="nova"] .md-rail{background:var(--md-s);border-right:0}
+[data-skin="nova"] .md-dest{font-weight:650}
+[data-skin="nova"] .md-dest.on .md-ind{background:var(--n-grad);color:#fff}
+[data-skin="nova"] .md-ind{border-radius:12px}
+[data-skin="nova"] .md-fab{border-radius:16px;background:var(--n-grad);color:#fff;box-shadow:var(--n-glow)}
+[data-skin="nova"] .md-title{font-weight:800;letter-spacing:-.03em}
+[data-skin="nova"] .md-search input{border-radius:14px;background:var(--md-s-low);border:0;height:46px;box-shadow:var(--n-sh)}
+[data-skin="nova"] .md-search svg{top:12px}
+[data-skin="nova"] .md-search input:focus{box-shadow:0 0 0 2px var(--md-p)}
+[data-skin="nova"] .md-prompt{background:var(--md-s-low);border:0;border-radius:22px;box-shadow:var(--n-sh)}
+[data-skin="nova"] .md-top{background:color-mix(in srgb,var(--md-s) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
+@media (min-width:1101px){
+  [data-skin="nova"] .md-rail{width:256px;align-items:stretch;padding:calc(20px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px));gap:2px;
+    background:linear-gradient(170deg,#141A5C 0%,#2B1475 60%,#3B1680 100%);color:#fff}
+  [data-skin="nova"] .md-rail::before{content:"VСмске";display:block;padding:4px 10px 16px 54px;font:800 21px/38px var(--f-display);letter-spacing:-.04em;color:#fff;position:relative}
+  [data-skin="nova"] .md-rail::after{content:"вс";position:absolute;left:22px;top:calc(24px + env(safe-area-inset-top,0px));width:38px;height:38px;display:grid;place-items:center;
+    font:800 15px/38px var(--f-display);letter-spacing:-.04em;color:#fff;background:var(--n-grad);border-radius:12px;text-align:center;pointer-events:none;
+    box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+  [data-skin="nova"] .md-rail .md-fab{width:100%;height:46px;margin:0 0 14px;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:0 16px;border-radius:14px;
+    background:#fff;color:#2B1475;box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+  [data-skin="nova"] .md-rail .md-fab::after{content:"Новая запись";font:700 15px/1 var(--f-body)}
+  [data-skin="nova"] .md-rail .md-fab svg{width:20px;height:20px}
+  [data-skin="nova"] .md-rail .md-dest{flex-direction:row;width:100%;gap:12px;padding:4px;border-radius:14px;font-size:15px;text-align:left;color:rgba(255,255,255,.72)}
+  [data-skin="nova"] .md-rail .md-ind{width:38px;height:38px;flex:none}
+  [data-skin="nova"] .md-rail .md-ind svg{width:22px;height:22px}
+  [data-skin="nova"] .md-rail .md-dest:hover{background:rgba(255,255,255,.08);color:#fff}
+  [data-skin="nova"] .md-rail .md-dest:hover .md-ind{background:none}
+  [data-skin="nova"] .md-rail .md-dest.on{background:rgba(255,255,255,.16);color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  [data-skin="nova"] .md-rail .md-dest.on .md-ind{background:none;color:inherit}
+  [data-skin="nova"] .md-rail .md-dest:active .md-ind{width:38px}
+  [data-skin="nova"] .md-rail .md-ind .badge{left:auto;right:-150px;top:9px;border:0;background:#fff;color:#2B1475}
+  [data-skin="nova"] .md-top{padding-left:288px}
+  [data-skin="nova"] .md-main{padding-left:288px}
+  [data-skin="nova"] .mbar{right:28px}
+}
+/* телефон: нижние вкладки с градиентной «таблеткой» у выбранной */
+@media (max-width:840px){
+  [data-skin="nova"] .md-nav{background:color-mix(in srgb,var(--md-s-low) 90%,transparent);border-top:0;box-shadow:0 -10px 30px -20px rgba(20,20,70,.35);
+    -webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px)}
+  [data-skin="nova"] .md-nav .md-dest.on{color:var(--md-p)}
+  [data-skin="nova"] .md-nav .md-dest.on .md-ind{background:var(--n-grad);color:#fff}
+  [data-skin="nova"] .md-fab-float{border-radius:20px;background:var(--n-grad);color:#fff;box-shadow:var(--n-glow)}
+}
+[data-skin="nova"] :is(.mh-q,.mh-shelf,.mh-row) a{color:var(--md-on-s)}
+[data-skin="nova"] .login{min-height:100vh;min-height:100dvh}
+[data-skin="nova"] .wn-head{background:var(--n-grad)}

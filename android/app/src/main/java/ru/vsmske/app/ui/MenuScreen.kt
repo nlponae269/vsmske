@@ -132,13 +132,6 @@ fun MenuScreen() {
             item { MenuTile(Icons.Rounded.Storefront, "Маркет", "купить и продать", Color(0xFFB4398F)) { nav.navigate("market") } }
             item { MenuTile(Icons.Rounded.WbSunny, "Погода", "на неделю", Color(0xFF2B8BB5)) { nav.navigate("weather") } }
             item { MenuTile(Icons.Rounded.CurrencyExchange, "Курсы валют", "ЦБ РФ, конвертер", Color(0xFF1F8A5B)) { nav.navigate("rates") } }
-            item(span = { GridItemSpan(maxLineSpan) }) { MenuSection("Игры и инструменты") }
-            item { MenuTile(Icons.Rounded.GridView, "2048", "головоломка", Color(0xFFC98A12)) { nav.navigate("games/2048") } }
-            item { MenuTile(Icons.Rounded.Close, "Крестики-нолики", "против телефона", Color(0xFF1E66F5)) { nav.navigate("games/ttt") } }
-            item { MenuTile(Icons.Rounded.Flag, "Сапёр", "три уровня", Color(0xFF2E9D4A)) { nav.navigate("games/mines") } }
-            item { MenuTile(Icons.Rounded.Calculate, "Калькулятор", "с историей", Color(0xFF4E5B76)) { nav.navigate("calc") } }
-            item { MenuTile(Icons.Rounded.Timer, "Таймер", "и секундомер", Color(0xFFD0462F)) { nav.navigate("timer") } }
-            item { MenuTile(Icons.Rounded.Casino, "Жребий", "монетка, кубики", Color(0xFF6A47C9)) { nav.navigate("dice") } }
             item(span = { GridItemSpan(maxLineSpan) }) { MenuSection("Приложение") }
             item { MenuTile(Icons.Rounded.Equalizer, "Эквалайзер", "звук музыки", Color(0xFFC98A12)) { eq = true } }
             item { MenuTile(Icons.Rounded.Settings, "Настройки", "приложение", cs.outline) { settings = true } }
