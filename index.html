@@ -12,10 +12,16 @@
     var d = l.search.slice(1).split('&').map(function (x) { return x.replace(/~and~/g, '&'); }).join('?');
     history.replaceState(null, '', b.slice(0, -1) + d + l.hash);
   }
-  /* 9.7: на этом адресе теперь веб-версия «Мига». От VСмске осталась только Музыка — по адресу /vsmske/music
-     (и радио). Владелец по-прежнему открывает весь VСмске по ?open. */
-  var r = l.pathname.slice(b.length);
-  window.SITE_MODE = /[?&]open\b/.test(l.search) ? 'vs' : (/^(music|radio)(\/|$)/.test(r) ? 'music' : 'mig');
+  /* 9.8: соцсеть VСмске снова на главном адресе (по просьбе владельца), веб-«Миг» — по адресу /vsmske/mig/…
+     Старые ссылки «Мига» (клип /clip/<id>, статистика /stats из приложения) перекидываем туда же.
+     Ответ Google со входа «Мига» приходит на корень: метка desk. (программа для Windows) или mig_return — значит, это «Мигу». */
+  var r = l.pathname.slice(b.length), back = false;
+  if (/^(clip\/|stats(\/|$))/.test(r)) { history.replaceState(null, '', b + 'mig/' + r + l.search + l.hash); r = 'mig/' + r; }
+  if (/[#&]id_token=/.test(l.hash)) {
+    try { back = localStorage.getItem('mig_return') === '1'; } catch (e) { }
+    if (back || /[#&]state=desk\./.test(l.hash)) { history.replaceState(null, '', b + 'mig/' + l.hash); r = 'mig/'; }
+  }
+  window.SITE_MODE = /^mig(\/|$)/.test(r) ? 'mig' : 'vs';
 })(window.location);
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,9 +46,9 @@
 <script>(function(){var k='warm';try{if(!localStorage.getItem('vs_skin91')){localStorage.setItem('vs_skin','warm');localStorage.setItem('vs_skin91','1')}var s=localStorage.getItem('vs_skin');k=s==='paper'||s==='lite'||s==='material'||s==='warm'?s:(localStorage.getItem('vs_lite')==='on'?'lite':'warm')}catch(e){}
 document.documentElement.dataset.skin=k;document.getElementById('skinPaper').disabled=k!=='paper';document.getElementById('skinMd').disabled=k!=='material'&&k!=='warm';document.getElementById('skinWarm').disabled=k!=='warm'})()</script>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} img{max-width:100%} [hidden]{display:none!important}</style>
-<link rel="stylesheet" href="mig/mig.css?v=1.1" id="migCss" disabled>
+<link rel="stylesheet" href="mig/mig.css?v=1.4" id="migCss" disabled>
 <script>
-/* «Миг»: свои стили, значок и заголовок; стили VСмске выключаем. В режиме «только Музыка» — дизайн «Тёплый» и плашка сверху. */
+/* «Миг» (/vsmske/mig/…): свои стили, значок и заголовок; стили VСмске выключаем. */
 (function () {
   var m = window.SITE_MODE, h = document.documentElement;
   if (m === 'mig') {
@@ -57,25 +63,11 @@ document.documentElement.dataset.skin=k;document.getElementById('skinPaper').dis
     document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'Миг';
     document.querySelector('link[rel=manifest]').href = 'mig/manifest.webmanifest';
     h.dataset.skin = 'mig';
-  } else if (m === 'music') {
-    h.classList.add('vs-music');
-    h.dataset.skin = 'warm'; document.getElementById('skinPaper').disabled = true; document.getElementById('skinMd').disabled = false; document.getElementById('skinWarm').disabled = false;
-    document.title = 'VСмске Музыка';
   }
 })();
 </script>
-<style>
-  /* VСмске «только Музыка»: прячем все разделы, кроме Музыки */
-  html.vs-music .md-dest:not([href$="music"]), html.vs-music .md-fab, html.vs-music .md-fab-float, html.vs-music .md-pal, html.vs-music .md-search,
-  html.vs-music .md-menu, html.vs-music .md-nav > :not([href$="music"]) { display: none !important; }
-  html.vs-music #vsMusicBar { display: flex; }
-  #vsMusicBar { display: none; position: sticky; top: 0; z-index: 30; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 10px 14px;
-    background: #2B2522; color: #fff; font: 600 14px system-ui, sans-serif; text-align: center; }
-  #vsMusicBar a { color: #C8F36B; }
-</style>
 </head>
 <body>
-<div id="vsMusicBar">VСмске закрыт — осталась только Музыка. Короткие видео теперь в «Миге» · <a href="./">Открыть Миг</a></div>
 <div id="mig"></div>
 <div id="app"><div class="boot"><span class="boot-logo">вс</span></div></div>
 <div id="toast" class="toast" hidden></div>
@@ -83,8 +75,8 @@ document.documentElement.dataset.skin=k;document.getElementById('skinPaper').dis
 <script>
 (function () {
   var m = window.SITE_MODE, sc = document.createElement('script'); sc.type = 'module';
-  if (m === 'mig') { document.getElementById('app').hidden = true; sc.src = 'mig/app.js?v=1.1'; }
-  else { document.getElementById('mig').hidden = true; window.VS_MUSIC_ONLY = m === 'music'; sc.src = 'app.js?v=9.7'; }
+  if (m === 'mig') { document.getElementById('app').hidden = true; sc.src = 'mig/app.js?v=1.4'; }
+  else { document.getElementById('mig').hidden = true; sc.src = 'app.js?v=9.8'; }
   document.body.appendChild(sc);
 })();
 </script>
