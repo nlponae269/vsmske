@@ -555,9 +555,17 @@ async function googleFinish(p) {
     catch (e2) { console.error(e, e2); S.authBusy = false; S.authError = errText(e2); render(); }
   }
 }
+// 9.9: программа VСмске для Mac (desktop/) открывает вход через Google в обычном браузере (в своём окне Google не пускает) с меткой vsdesk. в state —
+// такой ответ отдаём обратно программе ссылкой vsmske://auth (метку снимаем — программа сверит state со своим)
+let deskBack = null;
 {
   const p = new URLSearchParams(location.hash.slice(1));
-  if (p.has('id_token') || (p.has('error') && p.has('state'))) {
+  if (p.has('id_token') && (p.get('state') || '').startsWith('vsdesk.')) {
+    p.set('state', p.get('state').slice(7));
+    deskBack = 'vsmske://auth#' + p.toString();
+    history.replaceState(null, '', BASE);
+    location.href = deskBack;
+  } else if (p.has('id_token') || (p.has('error') && p.has('state'))) {
     history.replaceState(null, '', BASE);   // токен не оставляем в адресе
     setTimeout(() => googleFinish(p));   // после того, как весь модуль загрузится (render ещё не готов)
   }
@@ -1236,6 +1244,10 @@ const loadingBox = (n = 2) => `<div class="sk-wrap" role="status" aria-label="З
 
 const playerKey = () => { const v = cache.video; return `${S.watchId}:${v ? (v.missing ? 'x' : v.source) : '-'}:${S.videoSrc ? 1 : 0}:${S.videoErr ? 1 : 0}`; };
 function render() {
+  if (deskBack) { app.innerHTML = `<div class="login"><div class="card pad" style="max-width:420px;margin:15vh auto;text-align:center">
+    <div class="logo-mark" style="width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center;font-size:24px">вс</div>
+    <h1 class="h">Вход выполнен</h1><p class="muted">Вернитесь в программу VСмске на компьютере — вы уже вошли. Эту вкладку можно закрыть.</p>
+    <a class="btn" href="${esc(deskBack)}" style="margin-top:10px">Открыть VСмске</a></div></div>`; return; }
   const unread = S.phase === 'app' ? cache.chats.filter(isUnread).length : 0;
   document.title = (unread ? `(${unread}) ` : '') + 'VСмске';
   // на странице видео не пересоздаём плеер, чтобы ролик не перезапускался
