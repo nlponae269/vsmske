@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.sp
 
 /** 3.14: VСмске закрыт (экран ниже). С 3.15 вместо него — только Музыка (MUSIC_ONLY). Вернуть всё приложение — оба false. */
 const val CLOSED = false
-/** 3.15: от VСмске осталась только Музыка (как и на сайте: /vsmske/music); короткие видео — в «Миге» */
-const val MUSIC_ONLY = true
+/** 3.15: от VСмске оставалась только Музыка; 3.16 — соцсеть вернули (по просьбе владельца), флаг выключен */
+const val MUSIC_ONLY = false
 private const val MIG_APK = "https://storage.yandexcloud.net/vsclips-video/app/Mig.apk"
 
 @Composable

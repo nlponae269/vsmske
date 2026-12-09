@@ -1,8 +1,8 @@
 {
   "name": "Миг — короткие видео",
   "short_name": "Миг",
-  "start_url": "../",
-  "scope": "../",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0A110C",
   "theme_color": "#0A110C",
