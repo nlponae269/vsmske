@@ -53,7 +53,7 @@ const MAX_POST_IMG = 700000;   // символов dataURL (~520 КБ), лими
 const MAX_AVATAR = 120000;
 const CHUNK = 700000;                                   // символов base64 в одном куске (кратно 4)
 const LIMITS = { disk: 10 * 1024 * 1024, video: 20 * 1024 * 1024, music: 12 * 1024 * 1024 };
-const VERSION = '9.8';
+const VERSION = '9.9';
 const MAX_MSG_IMG = 380000;    // фото в сообщении
 const ONLINE_MS = 5 * 60 * 1000; // «в сети», если заходил не раньше 5 минут назад
 
@@ -735,19 +735,19 @@ function route() {
   else if (v === 'u' && arg) { goReplace('@' + arg); return; }   // старые ссылки u/ник
   else if (v === 'answers') { S.view = 'answers'; S.ansCat = arg || 'all'; }
   else if (v === 'mail') { S.view = 'mail'; S.mailBox = arg === 'sent' ? 'sent' : arg === 'new' ? 'new' : 'in'; S.mailId = arg && !['sent', 'new', 'in'].includes(arg) ? arg : null; }
-  else if (v === 'games') { S.view = 'games'; S.game = arg || null; }
   else if (v === 'live') { S.view = 'live'; S.liveId = arg || null; }
   else if (v === 'clips') { S.view = 'clips'; S.clipId = arg || null; }
   else if (v === 'theme') { S.themeOffer = themeParse(arg); S.view = 'settings'; history.replaceState(null, '', BASE + 'settings'); if (!S.themeOffer) toast('Ссылка на тему повреждена'); }
   else if (v === 'search') { S.view = 'search'; try { S.sq = decodeURIComponent(arg || ''); } catch (e) { S.sq = arg || ''; } S.stab = 'all'; }
   else if (v === 'tag' && arg) { S.view = 'tag'; try { S.tag = decodeURIComponent(arg).toLowerCase(); } catch (e) { S.tag = arg; } }
-  else if (['feed', 'friends', 'people', 'edit', 'disk', 'vid', 'settings', 'more', 'notif', 'clubs', 'admin', 'guests', 'apps', 'notes', 'weather', 'events', 'rates', 'radio', 'horo', 'timer', 'calc', 'dice', 'live'].includes(v)) S.view = v;
+  else if (['feed', 'friends', 'people', 'edit', 'disk', 'vid', 'settings', 'more', 'notif', 'clubs', 'admin', 'guests', 'apps', 'notes', 'weather', 'events', 'rates', 'radio', 'live'].includes(v)) S.view = v;
+  // 9.9: калькулятор, таймер, жребий, гороскоп и игры убраны (по просьбе владельца) — старые ссылки ведут в «Сервисы»
+  else if (['horo', 'timer', 'calc', 'dice', 'games'].includes(v)) { goReplace('apps'); return; }
   else S.view = 'feed';
   if (S.view !== 'edit') { S.editColor = null; S.editCover = null; S.editPhoto = undefined; S.editEmoji = undefined; }
   if (S.view !== 'watch') { S.videoSrc = null; S.videoErr = null; }
   S.lightbox = null; S.lightboxImg = null; S.preview = null; S.linkForm = false; S.newAlbum = false;
   S.viewImg = null; S.postMenu = null; S.emoji = null; S.fmt = null; S.msgSel = null; S.profMenu = false; S.modOpen = false; S.report = null;
-  if (S.view !== 'games' || S.game !== 'snake') { clearInterval(snakeTimer); snakeTimer = null; if (snake && !snake.over) snake = null; }
   S.liveForm = null; S.newQ = false; S.noteEdit = null; S.giftFor = null; S.newLot = false; S.newEvent = false; if (S.view !== 'mail') S.mailDraft = null;
   S.newRoom = null; S.fwd = null; S.roomInfo = false; S.story = null; S.storyDraft = null; clearTimeout(storyTimer); S.clubEdit = false; S.editGroupPhoto = undefined; S.editGroupCover = null;
   if (S.view !== 'messages') S.replyTo = null;
@@ -1217,6 +1217,9 @@ const blockedMe = u => (u?.blocked || []).includes(S.me?.id);
 const MONTHS_FULL = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const bdayText = b => { const [y, m, d] = String(b || '').split('-').map(Number); return d ? `${d} ${MONTHS_FULL[m - 1]} ${y}` : ''; };
 const isBdayToday = b => { const t = new Date(); return typeof b === 'string' && b.slice(5) === pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); };
+// через сколько дней день рождения (0 — сегодня)
+const bdayIn = b => { const [, m, d] = String(b || '').split('-').map(Number); if (!m || !d) return -1; const t = new Date(); t.setHours(0, 0, 0, 0);
+  let n = new Date(t.getFullYear(), m - 1, d); if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d); return Math.round((n - t) / 864e5); };
 // Подарки: ключ → [эмодзи, название]
 const GIFTS = { gift: ['🎁', 'Подарок'], rose: ['🌹', 'Роза'], bear: ['🧸', 'Мишка'], cake: ['🎂', 'Торт'], heart: ['❤️', 'Сердце'], clover: ['🍀', 'На удачу'],
   cup: ['🏆', 'Кубок'], star: ['🌟', 'Звезда'], coffee: ['☕', 'Кофе'], cat: ['🐱', 'Котик'], pizza: ['🍕', 'Пицца'], car: ['🏎️', 'Машина'],
@@ -1295,16 +1298,17 @@ function render() {
 }
 const resetIds = new Set();
 
-/* Оформление: warm — «Тёплый» (9.1, по умолчанию: раскладка Material You из material.css + свои цвета и формы из warm.css),
+/* Оформление: nova — «Сияние» (9.9, по умолчанию: градиент синий–фиолетовый, nova.css поверх раскладки Material You), warm — «Тёплый» (9.1: раскладка Material You из material.css + свои цвета и формы из warm.css),
    material — Material You, paper — «Газета» (8.0, paper.css), lite — классический вид первых версий (только style.css).
    Сразу при загрузке это делает скрипт в index.html, чтобы не мигало. Liquid Glass убран в 8.0. */
-const SKINS = [['warm', 'Тёплый'], ['material', 'Material You'], ['paper', 'Газета'], ['lite', 'Классический']];
-const skinNow = () => { const k = lsGet('vs_skin'); return SKINS.some(s => s[0] === k) ? k : (lsGet('vs_lite') === 'on' ? 'lite' : 'warm'); };
+const SKINS = [['nova', 'Сияние'], ['warm', 'Тёплый'], ['material', 'Material You'], ['paper', 'Газета'], ['lite', 'Классический']];
+const skinNow = () => { const k = lsGet('vs_skin'); return SKINS.some(s => s[0] === k) ? k : (lsGet('vs_lite') === 'on' ? 'lite' : 'nova'); };
 function applySkin() {
-  const k = skinNow(), html = document.documentElement, paper = document.getElementById('skinPaper'), md = document.getElementById('skinMd'), warm = document.getElementById('skinWarm');
+  const k = skinNow(), html = document.documentElement, paper = document.getElementById('skinPaper'), md = document.getElementById('skinMd'), warm = document.getElementById('skinWarm'), nova = document.getElementById('skinNova');
   if (paper) paper.disabled = k !== 'paper';
-  if (md) md.disabled = k !== 'material' && k !== 'warm';
+  if (md) md.disabled = k !== 'material' && k !== 'warm' && k !== 'nova';
   if (warm) warm.disabled = k !== 'warm';
+  if (nova) nova.disabled = k !== 'nova';
   html.dataset.skin = k;
 }
 applySkin();
@@ -1413,10 +1417,10 @@ function viewOnboarding() {
 
 function navHtml() {
   const me = S.me, unread = cache.chats.filter(isUnread).length, reqs = cache.incoming.length;
-  const groups = { video: ['video', 'watch'], albums: ['albums', 'album'], clubs: ['clubs', 'club'], apps: ['apps', 'answers', 'question', 'mail', 'notes', 'weather', 'games', 'market', 'lot', 'events', 'event', 'rates', 'radio', 'horo', 'timer', 'calc', 'dice', 'live'], music: ['music'] };
+  const groups = { video: ['video', 'watch'], albums: ['albums', 'album'], clubs: ['clubs', 'club'], apps: ['apps', 'answers', 'question', 'mail', 'notes', 'weather', 'market', 'lot', 'events', 'event', 'rates', 'radio', 'live'], music: ['music'] };
   const on = v => (groups[v] ? groups[v].includes(S.view) : S.view === v) && (v !== 'profile' || S.profileId === me.id) ? 'on' : '';
   const nav = (v, href, icon, label, badge = 0, cls = '') => `<a class="navlink ${on(v)} ${cls}" href="#${href}">${icon}<span>${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
-  const moreOn = ['more', 'profile', 'people', 'albums', 'album', 'disk', 'vid', 'settings', 'edit', 'notif', 'post', 'clubs', 'club', 'admin', 'guests', 'tag', 'apps', 'answers', 'question', 'mail', 'notes', 'weather', 'games', 'market', 'lot', 'saved', 'video', 'watch', 'events', 'event', 'rates', 'radio', 'horo', 'timer', 'calc', 'dice', 'live'].includes(S.view) ? 'on' : '';
+  const moreOn = ['more', 'profile', 'people', 'albums', 'album', 'disk', 'vid', 'settings', 'edit', 'notif', 'post', 'clubs', 'club', 'admin', 'guests', 'tag', 'apps', 'answers', 'question', 'mail', 'notes', 'weather', 'market', 'lot', 'saved', 'video', 'watch', 'events', 'event', 'rates', 'radio', 'live'].includes(S.view) ? 'on' : '';
   return `<nav class="nav">
       ${nav('profile', 'id/' + me.id, I.home, 'Профиль', 0, 'm-hide')}
       ${nav('feed', 'feed', I.feed, 'Лента')}
@@ -1469,10 +1473,6 @@ function shell() {
   else if (S.view === 'event') main = viewEvent();
   else if (S.view === 'rates') main = viewRates();
   else if (S.view === 'radio') main = viewRadio();
-  else if (S.view === 'horo') main = viewHoro();
-  else if (S.view === 'timer') main = viewTimer();
-  else if (S.view === 'calc') main = viewCalc();
-  else if (S.view === 'dice') main = viewDice();
   else if (S.view === 'live') main = viewLive();
   else if (S.view === 'saved') main = `<div class="card pad"><h1 class="h brandh">Закладки</h1><div class="muted small">Записи, которые вы сохранили. Видите только вы.</div></div>
     ${S.loading ? loadingBox() : cache.savedPosts?.length ? cache.savedPosts.map(p => postCard(p)).join('') : '<div class="card empty"><b>Закладок пока нет</b><span>Нажмите «⋯» у записи → «В закладки».</span></div>'}`;
@@ -1483,7 +1483,6 @@ function shell() {
   else if (S.view === 'mail') main = viewMail();
   else if (S.view === 'notes') main = viewNotes();
   else if (S.view === 'weather') main = viewWeather();
-  else if (S.view === 'games') main = viewGames();
   else if (S.view === 'tag') main = viewTag();
   else if (S.view === 'admin') main = isSiteAdmin() ? viewAdmin() : `<div class="card empty"><b>Только для администраторов</b></div>`;
   else if (S.view === 'club') main = viewClub();
@@ -1512,12 +1511,12 @@ function shell() {
    сверху — панель с названием страницы, поиском и аватаркой; на телефоне — нижняя панель и круглая кнопка «Создать».
    Все разделы — в боковом меню (S.drawer), новая запись — в шторке снизу (S.compose). «Газета» и Классический
    собираются по-старому (shell()). */
-const MD = () => ['material', 'warm'].includes(document.documentElement.dataset.skin);   // «Тёплый» — та же раскладка
+const MD = () => ['material', 'warm', 'nova'].includes(document.documentElement.dataset.skin);   // «Тёплый» и «Сияние» — та же раскладка
 const MD_TITLES = { search: 'Поиск', feed: 'Лента', messages: 'Чаты', friends: 'Друзья', notif: 'Сигналы', people: 'Люди', edit: 'Редактирование',
   video: 'Видео', watch: 'Видео', albums: 'Альбомы', album: 'Альбом', disk: 'Диск', vid: 'VС ID', settings: 'Настройки', more: 'Меню',
   post: 'Запись', clubs: 'Клубы', club: 'Клуб', guests: 'Гости', apps: 'Сервисы', market: 'Маркет', lot: 'Объявление', events: 'События',
-  event: 'Событие', rates: 'Курсы', radio: 'Радио', horo: 'Гороскоп', saved: 'Закладки', music: 'Музыка', answers: 'Ответы', question: 'Вопрос',
-  mail: 'Почта', notes: 'Заметки', weather: 'Погода', games: 'Игры', admin: 'Админка', timer: 'Таймер', calc: 'Калькулятор', dice: 'Жребий', live: 'Эфир' };
+  event: 'Событие', rates: 'Курсы', radio: 'Радио', saved: 'Закладки', music: 'Музыка', answers: 'Ответы', question: 'Вопрос',
+  mail: 'Почта', notes: 'Заметки', weather: 'Погода', admin: 'Админка', live: 'Эфир' };
 function mdTitle() {
   if (S.view === 'profile') return S.profileId === S.me.id ? 'Моя страница' : (U(S.profileId)?.name || 'Профиль');
   if (S.view === 'tag') return '#' + (S.tag || '');
@@ -1559,7 +1558,7 @@ function mdShell(me, main, up) {
   ${S.fullPlayer ? fullPlayer() : ''}
   ${overlay()}`;
 }
-const MD_APPS = ['apps', 'answers', 'question', 'mail', 'notes', 'weather', 'games', 'market', 'lot', 'events', 'event', 'rates', 'radio', 'horo', 'timer', 'calc', 'dice', 'live'];
+const MD_APPS = ['apps', 'answers', 'question', 'mail', 'notes', 'weather', 'market', 'lot', 'events', 'event', 'rates', 'radio', 'live'];
 function mdDrawer(me) {
   const v = S.view;
   const it = (href, icon, label, active, badge = 0) => `<a class="md-item ${active ? 'on' : ''}" href="#${href}">${icon}<span class="grow">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
@@ -1711,12 +1710,11 @@ const PAL_SECTIONS = () => [
   ['video', I.video, 'ВС Видео', 'ролики'], ['albums', I.album, 'ВС Альбомы', 'фото фотографии'], ['disk', I.disk, 'ВС Диск', 'файлы'],
   ['clubs', I.club, 'Клубы', 'сообщества группы'], ['apps', I.apps, 'Все сервисы', ''], ['mail', I.mail, 'ВС Почта', 'письма'],
   ['answers', I.ask, 'ВС Ответы', 'вопросы'], ['notes', I.note, 'ВС Заметки', 'список'], ['weather', I.sun, 'ВС Погода', 'прогноз'],
-  ['games', I.game, 'ВС Игры', '2048 змейка сапёр'], ['market', I.cart, 'ВС Маркет', 'купить продать объявления'], ['events', I.cal, 'ВС События', 'встречи'],
-  ['rates', I.rate, 'ВС Курсы', 'валюта доллар евро'], ['horo', I.star, 'ВС Гороскоп', 'знак'], ['vid', I.vid, 'VС ID', 'пароль почта аккаунт'],
+  ['market', I.cart, 'ВС Маркет', 'купить продать объявления'], ['events', I.cal, 'ВС События', 'встречи'],
+  ['rates', I.rate, 'ВС Курсы', 'валюта доллар евро'], ['vid', I.vid, 'VС ID', 'пароль почта аккаунт'],
   ['settings', I.gear, 'Настройки', 'тема дизайн цвет'], ['edit', I.home, 'Редактировать страницу', 'имя фото статус'],
   ['@recap', I.star, 'Мои итоги', 'статистика wrapped'], ['music/stats', I.music, 'Моя статистика музыки', 'прослушивания любимые треки исполнители'],
-  ['timer', '⏱', 'ВС Таймер', 'секундомер таймер помодоро'], ['calc', '🧮', 'ВС Калькулятор', 'посчитать'], ['dice', '🎲', 'ВС Жребий', 'монетка кубик случайное число'],
-  ['games/sudoku', '🔢', 'Судоку', 'игра головоломка'], ['@whatsnew', '✨', 'Что нового в 8.0', 'обновление версия новинки'], ['live', '🔴', 'ВС Эфир', 'стрим трансляция прямой эфир'], ['clips', '🎬', 'ВС Клипы', 'короткие видео ролики reels шортс'], ['@keys', '⌨', 'Горячие клавиши', 'сочетания клавиатура'],
+  ['@whatsnew', '✨', 'Что нового в 8.0', 'обновление версия новинки'], ['live', '🔴', 'ВС Эфир', 'стрим трансляция прямой эфир'], ['clips', '🎬', 'ВС Клипы', 'короткие видео ролики reels шортс'], ['@keys', '⌨', 'Горячие клавиши', 'сочетания клавиатура'],
 ];
 const norm = t => String(t || '').toLowerCase().replace(/ё/g, 'е');
 function palItems() {
@@ -2485,17 +2483,12 @@ function viewApps() {
       ${tile('radio', I.radio, 'ВС Радио', 'Онлайн-радиостанции', 'c-radio')}
       ${tile('events', I.cal, 'ВС События', 'Встречи и вечеринки', 'c-event')}
       ${tile('rates', I.rate, 'ВС Курсы', 'Курсы валют и конвертер', 'c-rate')}
-      ${tile('horo', I.star, 'ВС Гороскоп', 'Прогноз на сегодня', 'c-horo')}
       ${tile('clips', '🎬', 'ВС Клипы', 'Короткие видео — листай свайпом', 'c-clips')}
       ${tile('live', '🔴', 'ВС Эфир', 'Прямые эфиры с камеры и экрана', 'c-live')}
-      ${tile('timer', '⏱', 'ВС Таймер', 'Секундомер, таймер, помодоро', 'c-timer')}
-      ${tile('calc', '🧮', 'ВС Калькулятор', 'Со скобками и историей', 'c-calc')}
-      ${tile('dice', '🎲', 'ВС Жребий', 'Монетка, кубики, случайное число', 'c-dice')}
       ${tile('market', I.cart, 'ВС Маркет', 'Купить и продать', 'c-market')}
       ${tile('answers', I.ask, 'ВС Ответы', 'Задайте вопрос — ответят люди', 'c-ask')}
       ${tile('notes', I.note, 'ВС Заметки', 'Списки и мысли — только для вас', 'c-note')}
       ${tile('weather', I.sun, 'ВС Погода', 'Прогноз на неделю', 'c-sun')}
-      ${tile('games', I.game, 'ВС Игры', '2048, судоку, змейка и другие', 'c-game')}
       ${tile('video', I.video, 'ВС Видео', 'Ролики и ссылки', 'c-video')}
       ${tile('albums', I.album, 'ВС Альбомы', 'Ваши фотографии', 'c-album')}
       ${tile('disk', I.disk, 'ВС Диск', 'Личные файлы', 'c-disk')}
@@ -3903,283 +3896,10 @@ function viewRates() {
     <p class="hint" style="text-align:center">Данные: ЦБ РФ (cbr-xml-daily.ru)</p>`;
 }
 
-/* ---------- 6.5: ВС Таймер — секундомер, таймер, помодоро. Без базы; цифры обновляются без перерисовки страницы ---------- */
-const TM = {
-  tab: 'sw',
-  sw: { run: false, start: 0, acc: 0, laps: [] },
-  cd: { total: 300, left: 300, run: false, end: 0 },
-  po: { phase: 'work', run: false, end: 0, left: 1500, done: 0 },
-};
-const PO_LEN = { work: 1500, short: 300, long: 900 }, PO_NAME = { work: 'Работа', short: 'Короткий перерыв', long: 'Длинный перерыв' };
-let beepCtx = null;
-function beep(times = 3) {
-  try {
-    beepCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-    beepCtx.resume?.();
-    for (let k = 0; k < times; k++) {
-      const o = beepCtx.createOscillator(), g = beepCtx.createGain(), t0 = beepCtx.currentTime + k * 0.45;
-      o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(beepCtx.destination);
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
-      o.start(t0); o.stop(t0 + 0.4);
-    }
-  } catch (e) { }
-  try { navigator.vibrate?.([200, 120, 200, 120, 200]); } catch (e) { }
-}
-const swMs = () => TM.sw.acc + (TM.sw.run ? Date.now() - TM.sw.start : 0);
-const cdLeft = () => TM.cd.run ? Math.max(0, (TM.cd.end - Date.now()) / 1000) : TM.cd.left;
-const poLeft = () => TM.po.run ? Math.max(0, (TM.po.end - Date.now()) / 1000) : TM.po.left;
-function clock(sec, tenths = false) {
-  const s = Math.max(0, sec), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60);
-  return (h ? h + ':' + pad2(m) : pad2(m)) + ':' + pad2(x) + (tenths ? ',' + Math.floor(s * 10 % 10) : '');
-}
-function tmNow() {
-  if (TM.tab === 'sw') return { txt: clock(swMs() / 1000, true), pct: (swMs() / 1000 % 60) / 60 };
-  if (TM.tab === 'cd') { const l = cdLeft(); return { txt: clock(Math.ceil(l)), pct: TM.cd.total ? l / TM.cd.total : 0 }; }
-  const l = poLeft(); return { txt: clock(Math.ceil(l)), pct: l / PO_LEN[TM.po.phase] };
-}
-setInterval(() => {
-  if (TM.cd.run && cdLeft() <= 0) { TM.cd.run = false; TM.cd.left = 0; beep(); toast('⏰ Время вышло!'); render(); }
-  if (TM.po.run && poLeft() <= 0) {
-    const was = TM.po.phase; TM.po.run = false;
-    if (was === 'work') { TM.po.done++; TM.po.phase = TM.po.done % 4 ? 'short' : 'long'; } else TM.po.phase = 'work';
-    TM.po.left = PO_LEN[TM.po.phase]; beep(2);
-    toast(was === 'work' ? '🍅 Помидор готов! Время отдохнуть' : '💪 Перерыв окончен — за работу'); render();
-  }
-  const big = document.getElementById('tmBig'); if (!big) return;
-  const n = tmNow(); big.textContent = n.txt;
-  document.getElementById('tmRing')?.style.setProperty('--p', String(Math.max(0, Math.min(1, n.pct))));
-}, 100);
-function viewTimer() {
-  const tab = TM.tab, n = tmNow(), run = tab === 'sw' ? TM.sw.run : tab === 'cd' ? TM.cd.run : TM.po.run;
-  const tabs = [['sw', '⏱', 'Секундомер'], ['cd', '⏳', 'Таймер'], ['po', '🍅', 'Помодоро']];
-  let below = '', btns = '';
-  if (tab === 'sw') {
-    btns = `<button class="btn" data-act="tmgo">${run ? 'Пауза' : swMs() ? 'Дальше' : 'Старт'}</button>
-      <button class="btn sec" data-act="tmlap" ${run ? '' : 'disabled'}>Круг</button><button class="btn ghost" data-act="tmreset" ${swMs() ? '' : 'disabled'}>Сброс</button>`;
-    const L = TM.sw.laps;
-    below = L.length ? `<div class="card ulist tm-laps">${L.map((x, i) => `<div class="uitem"><b class="grow">Круг ${L.length - i}</b><span class="tnum muted small">+${clock(x.d / 1000, true)}</span><b class="tnum">${clock(x.t / 1000, true)}</b></div>`).join('')}</div>` : '';
-  } else if (tab === 'cd') {
-    const idle = !run && TM.cd.left === TM.cd.total;
-    btns = `<button class="btn" data-act="tmgo" ${!run && TM.cd.left <= 0 ? 'disabled' : ''}>${run ? 'Пауза' : idle ? 'Старт' : 'Дальше'}</button><button class="btn ghost" data-act="tmreset">Сброс</button>`;
-    below = idle ? `<div class="card pad"><div class="tm-pre">${[1, 3, 5, 10, 15, 20, 30, 45, 60].map(m => `<button class="pill ${TM.cd.total === m * 60 ? 'on' : ''}" data-act="tmset" data-v="${m * 60}">${m} мин</button>`).join('')}</div>
-      <div class="row" style="margin-top:10px"><input id="tmMin" class="inp" type="number" min="1" max="600" inputmode="numeric" placeholder="Своё время, мин"><button class="btn sec" data-act="tmcustom">Поставить</button></div></div>` : '';
-  } else {
-    btns = `<button class="btn" data-act="tmgo">${run ? 'Пауза' : poLeft() < PO_LEN[TM.po.phase] ? 'Дальше' : 'Старт'}</button><button class="btn sec" data-act="tmskip">Пропустить</button><button class="btn ghost" data-act="tmreset">Сброс</button>`;
-    below = `<div class="card pad small muted">25 минут работы → 5 минут отдыха. После каждого четвёртого «помидора» — отдых 15 минут.<div class="tm-tomatoes">${TM.po.done ? '🍅'.repeat(Math.min(TM.po.done, 24)) + ` · ${TM.po.done} ${plural(TM.po.done, 'помидор', 'помидора', 'помидоров')} сегодня` : 'Пока ни одного помидора'}</div></div>`;
-  }
-  return `<div class="card pad"><h1 class="h brandh">ВС Таймер</h1><div class="muted small">Таймер работает, даже если уйти в другой раздел</div></div>
-    <div class="seg tm-tabs" role="tablist">${tabs.map(([k, e, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-act="tmtab" data-v="${k}">${e} ${l}</button>`).join('')}</div>
-    <div class="card pad tm-main"><div class="tm-ring ${run ? 'run' : ''}" id="tmRing" style="--p:${Math.max(0, Math.min(1, n.pct))}">
-      <div class="tm-in">${tab === 'po' ? `<span class="tm-phase">${PO_NAME[TM.po.phase]}</span>` : ''}<b id="tmBig" class="tnum">${n.txt}</b></div></div>
-      <div class="row tm-btns">${btns}</div></div>${below}`;
-}
-function tmAction(act, b) {
-  const tab = TM.tab;
-  beepCtx ||= (() => { try { return new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } })();   // звук разрешается только после нажатия
-  if (act === 'tmtab') TM.tab = b.dataset.v;
-  else if (act === 'tmgo') {
-    if (tab === 'sw') { const w = TM.sw; if (w.run) { w.acc += Date.now() - w.start; w.run = false; } else { w.start = Date.now(); w.run = true; } }
-    if (tab === 'cd') { const c = TM.cd; if (c.run) { c.left = cdLeft(); c.run = false; } else if (c.left > 0) { c.end = Date.now() + c.left * 1000; c.run = true; } }
-    if (tab === 'po') { const p = TM.po; if (p.run) { p.left = poLeft(); p.run = false; } else { p.end = Date.now() + p.left * 1000; p.run = true; } }
-  } else if (act === 'tmlap') { const t = swMs(), prev = TM.sw.laps[0]?.t || 0; TM.sw.laps.unshift({ t, d: t - prev }); }
-  else if (act === 'tmreset') {
-    if (tab === 'sw') TM.sw = { run: false, start: 0, acc: 0, laps: [] };
-    if (tab === 'cd') { TM.cd.run = false; TM.cd.left = TM.cd.total; }
-    if (tab === 'po') TM.po = { phase: 'work', run: false, end: 0, left: PO_LEN.work, done: TM.po.done };
-  } else if (act === 'tmset') { TM.cd.total = TM.cd.left = Number(b.dataset.v); }
-  else if (act === 'tmcustom') {
-    const m = Number(document.getElementById('tmMin')?.value); if (!(m > 0 && m <= 600)) { toast('Укажите от 1 до 600 минут'); return; }
-    TM.cd.total = TM.cd.left = Math.round(m * 60); TM.cd.end = Date.now() + TM.cd.left * 1000; TM.cd.run = true;
-  } else if (act === 'tmskip') { const p = TM.po; p.run = false; p.phase = p.phase === 'work' ? 'short' : 'work'; p.left = PO_LEN[p.phase]; }
-  render();
-}
-
-/* ---------- 6.5: ВС Калькулятор — свой разбор выражения (без eval), история на устройстве ---------- */
-function calcEval(src) {
-  const s = String(src).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.').replace(/\s+/g, '');
-  let i = 0;
-  const peek = () => s[i];
-  const num = () => { const m = /^\d*\.?\d+(e[+-]?\d+)?|^\d+\./i.exec(s.slice(i)); if (!m) throw new Error('syntax'); i += m[0].length; return parseFloat(m[0]); };
-  const primary = () => {
-    if (peek() === '(') { i++; const v = expr(); if (peek() === ')') i++; return v; }
-    return num();
-  };
-  const factor = () => {
-    if (peek() === '-') { i++; return -factor(); }
-    if (peek() === '+') { i++; return factor(); }
-    let v = primary();
-    while (peek() === '%') { i++; v /= 100; }
-    if (peek() === '^') { i++; v = Math.pow(v, factor()); }
-    return v;
-  };
-  const term = () => { let v = factor(); while (peek() === '*' || peek() === '/') { const op = s[i++]; const r = factor(); v = op === '*' ? v * r : v / r; } return v; };
-  function expr() { let v = term(); while (peek() === '+' || peek() === '-') { const op = s[i++]; const r = term(); v = op === '+' ? v + r : v - r; } return v; }
-  if (!s) return NaN;
-  const v = expr(); if (i < s.length) throw new Error('syntax');
-  return v;
-}
-const calcFmt = v => !isFinite(v) ? (isNaN(v) ? 'Ошибка' : 'Деление на 0') : String(Number(v.toPrecision(12))).replace('.', ',');
-function calcTry(e) { try { const v = calcEval(e); return isFinite(v) ? calcFmt(v) : ''; } catch (x) { return ''; } }
-const calcHist = () => { try { return JSON.parse(lsGet('vs_calc') || '[]'); } catch (e) { return []; } };
-function viewCalc() {
-  const c = S.calc ||= { e: '', last: '' }, prev = /[+\-−×÷*/^(]/.test(c.e.replace(/^−/, '')) ? calcTry(c.e) : '';
-  const K = [['C', 'calcc', 'fn'], ['(', 'calck', 'fn'], [')', 'calck', 'fn'], ['÷', 'calck', 'op'], ['7'], ['8'], ['9'], ['×', 'calck', 'op'], ['4'], ['5'], ['6'], ['−', 'calck', 'op'],
-    ['1'], ['2'], ['3'], ['+', 'calck', 'op'], ['%', 'calck', 'fn'], ['0'], [',', 'calck'], ['=', 'calceq', 'ck-eq']];
-  const hist = calcHist();
-  return `<div class="card pad"><h1 class="h brandh">ВС Калькулятор</h1><div class="muted small">Можно печатать с клавиатуры · Enter — посчитать · Esc — очистить</div></div>
-    <div class="calc-wrap"><div class="card calc">
-      <div class="calc-scr"><div class="calc-last small muted">${esc(c.last)}</div><div class="calc-e tnum" id="calcE">${esc(c.e.replace(/\./g, ',')) || '0'}</div><div class="calc-prev tnum muted">${prev ? '= ' + esc(prev) : '&nbsp;'}</div></div>
-      <div class="calc-keys">${K.map(([l, act = 'calck', cls = '']) => `<button class="ck ${cls}" data-act="${act}" data-v="${esc(l)}">${l}</button>`).join('')}
-        <button class="ck fn" data-act="calcbs" aria-label="Стереть">⌫</button><button class="ck fn" data-act="calck" data-v="^" aria-label="Степень">xʸ</button><button class="ck fn" data-act="calcsqrt">√</button><button class="ck fn" data-act="calcneg">±</button></div></div>
-      ${hist.length ? `<div class="card calc-hist"><div class="row"><b class="grow">История</b><button class="btn ghost small" data-act="calchc">Очистить</button></div>
-        ${hist.map((h, i) => `<button class="calc-h" data-act="calch" data-i="${i}"><span class="muted small">${esc(h.e)}</span><b class="tnum">= ${esc(h.r)}</b></button>`).join('')}</div>` : ''}</div>`;
-}
-function calcAction(act, v) {
-  const c = S.calc ||= { e: '', last: '' };
-  if (c.done && act === 'calck' && /[0-9,(√]/.test(v)) { c.e = ''; }
-  c.done = false;
-  if (act === 'calck') { if (c.e.length < 120) c.e += v === ',' ? '.' : v; }
-  else if (act === 'calcc') { c.e = ''; c.last = ''; }
-  else if (act === 'calcbs') c.e = c.e.slice(0, -1);
-  else if (act === 'calcneg') c.e = c.e.startsWith('−(') && c.e.endsWith(')') ? c.e.slice(2, -1) : c.e ? '−(' + c.e + ')' : '−';
-  else if (act === 'calcsqrt') { try { const r = Math.sqrt(calcEval(c.e)); c.last = '√(' + c.e.replace(/\./g, ',') + ') ='; c.e = String(Number(r.toPrecision(12))); c.done = true; } catch (e) { toast('Сначала введите число'); } }
-  else if (act === 'calceq') {
-    let r; try { r = calcEval(c.e); } catch (e) { toast('Проверьте выражение'); render(); return; }
-    if (!isFinite(r)) { toast(isNaN(r) ? 'Проверьте выражение' : 'На ноль делить нельзя'); render(); return; }
-    const res = calcFmt(r), shown = c.e.replace(/\./g, ',');
-    lsSet('vs_calc', JSON.stringify([{ e: shown, r: res }, ...calcHist()].slice(0, 12)));
-    c.last = shown + ' ='; c.e = String(Number(r.toPrecision(12))); c.done = true;
-  }
-  render();
-}
-
-/* ---------- 6.5: ВС Жребий — монетка, кубики, случайное число, выбор из списка ---------- */
-const DICE = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
-function viewDice() {
-  const d = S.dice ||= { mode: 'coin', n: 2, from: 1, to: 100, res: null, k: 0, hist: [] };
-  const modes = [['coin', '🪙 Монетка'], ['dice', '🎲 Кубики'], ['num', '🔢 Число'], ['list', '📝 Из списка']];
-  let body = '';
-  if (d.mode === 'coin') body = `<button class="dice-coin ${d.res ? 'flip' : ''}" data-act="diceroll" data-k="${d.k}" aria-label="Подбросить монетку">${d.res ? (d.res.v ? 'Орёл' : 'Решка') : '?'}</button>
-    <p class="muted small">Нажмите на монетку</p>`;
-  if (d.mode === 'dice') body = `<div class="seg dice-n">${[1, 2, 3, 4, 5, 6].map(k => `<button class="${d.n === k ? 'on' : ''}" data-act="dicen" data-v="${k}">${k}</button>`).join('')}</div>
-    <div class="dice-row ${d.res ? 'roll' : ''}" data-k="${d.k}">${d.res ? d.res.v.map(x => `<span>${DICE[x - 1]}</span>`).join('') : DICE.slice(0, d.n).map(x => `<span class="dim">${x}</span>`).join('')}</div>
-    ${d.res ? `<b class="dice-sum">Сумма: ${d.res.v.reduce((a, b) => a + b, 0)}</b>` : ''}<button class="btn" data-act="diceroll">Бросить</button>`;
-  if (d.mode === 'num') body = `<div class="row dice-range"><label>от <input id="dFrom" class="inp" type="number" value="${d.from}"></label><label>до <input id="dTo" class="inp" type="number" value="${d.to}"></label></div>
-    <div class="dice-big tnum ${d.res ? 'roll' : ''}" data-k="${d.k}">${d.res ? d.res.v : '—'}</div><button class="btn" data-act="diceroll">Случайное число</button>`;
-  if (d.mode === 'list') body = `<textarea id="dList" class="inp" rows="5" placeholder="Каждый вариант — с новой строки&#10;Пицца&#10;Суши&#10;Бургеры">${esc(d.list || '')}</textarea>
-    ${d.res ? `<div class="dice-big dice-pick roll" data-k="${d.k}">${esc(d.res.v)}</div>` : ''}<div class="row"><button class="btn" data-act="diceroll">Выбрать</button><button class="btn sec" data-act="diceshuf">Перемешать список</button></div>`;
-  return `<div class="card pad"><h1 class="h brandh">ВС Жребий</h1><div class="muted small">Честный случай: числа берутся из генератора браузера</div></div>
-    <div class="seg dice-modes">${modes.map(([k, l]) => `<button class="${d.mode === k ? 'on' : ''}" data-act="dicemode" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="card pad dice">${body}</div>
-    ${d.hist.length ? `<div class="card pad small"><b>Последние результаты</b><div class="dice-hist">${d.hist.map(h => `<span class="chip">${esc(h)}</span>`).join('')}</div></div>` : ''}`;
-}
-function diceAction(act, b) {
-  const d = S.dice;
-  if (act === 'dicemode') { d.mode = b.dataset.v; d.res = null; }
-  else if (act === 'dicen') { d.n = Number(b.dataset.v); d.res = null; }
-  else if (act === 'diceshuf') {
-    const l = (document.getElementById('dList')?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
-    for (let k = l.length - 1; k > 0; k--) { const j = rnd(k + 1); [l[k], l[j]] = [l[j], l[k]]; }
-    d.list = l.join('\n'); resetIds.add('dList'); d.res = null;
-  } else if (act === 'diceroll') {
-    d.k++;
-    if (d.mode === 'coin') { d.res = { v: rnd(2) }; d.hist.unshift(d.res.v ? 'Орёл' : 'Решка'); }
-    if (d.mode === 'dice') { d.res = { v: Array.from({ length: d.n }, () => rnd(6) + 1) }; d.hist.unshift(d.res.v.map(x => DICE[x - 1]).join('') + ' = ' + d.res.v.reduce((a, x) => a + x, 0)); }
-    if (d.mode === 'num') {
-      let a = Math.round(Number(document.getElementById('dFrom')?.value)), z = Math.round(Number(document.getElementById('dTo')?.value));
-      if (!isFinite(a) || !isFinite(z)) { toast('Укажите оба числа'); return; }
-      if (a > z) [a, z] = [z, a]; if (z - a > 1e9) { toast('Слишком большой диапазон'); return; }
-      d.from = a; d.to = z; d.res = { v: a + rnd(z - a + 1) }; d.hist.unshift(String(d.res.v));
-    }
-    if (d.mode === 'list') {
-      d.list = document.getElementById('dList')?.value || '';
-      const l = d.list.split('\n').map(x => x.trim()).filter(Boolean);
-      if (l.length < 2) { toast('Напишите хотя бы два варианта, каждый с новой строки'); return; }
-      d.res = { v: l[rnd(l.length)] }; d.hist.unshift(d.res.v);
-    }
-    d.hist = d.hist.slice(0, 12);
-  }
-  render();
-}
-
-/* ---------- 6.5: Судоку — генерация с единственным решением (битовые маски, клетка с наименьшим выбором) ---------- */
-const SDK_LEVELS = { easy: ['Лёгкий', 40], mid: ['Средний', 48], hard: ['Сложный', 54] };
-function sdkSolve(g, limit, rand = false) {
-  const R = new Uint16Array(9), C = new Uint16Array(9), B = new Uint16Array(9), bx = i => Math.floor(i / 27) * 3 + Math.floor(i % 9 / 3);
-  for (let i = 0; i < 81; i++) if (g[i]) { const m = 1 << g[i], r = Math.floor(i / 9), c = i % 9, b = bx(i); if ((R[r] | C[c] | B[b]) & m) return 0; R[r] |= m; C[c] |= m; B[b] |= m; }
-  let found = 0;
-  const pop = m => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
-  (function rec() {
-    let best = -1, bm = 0, bc = 10;
-    for (let i = 0; i < 81; i++) if (!g[i]) { const m = ~(R[Math.floor(i / 9)] | C[i % 9] | B[bx(i)]) & 0x3FE, n = pop(m); if (n < bc) { best = i; bm = m; bc = n; if (!n) return; } }
-    if (best < 0) { found++; return; }
-    const ds = []; for (let d = 1; d <= 9; d++) if (bm & (1 << d)) ds.push(d);
-    if (rand) for (let k = ds.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ds[k], ds[j]] = [ds[j], ds[k]]; }
-    const r = Math.floor(best / 9), c = best % 9, b = bx(best);
-    for (const d of ds) {
-      const m = 1 << d; g[best] = d; R[r] |= m; C[c] |= m; B[b] |= m;
-      rec();
-      if (found >= limit) return;
-      g[best] = 0; R[r] &= ~m; C[c] &= ~m; B[b] &= ~m;
-    }
-  })();
-  return found;
-}
-function sdkNew(level = 'easy') {
-  const sol = new Array(81).fill(0); sdkSolve(sol, 1, true);
-  const puz = sol.slice(), order = [...Array(81).keys()].sort(() => Math.random() - 0.5);
-  let removed = 0; const want = SDK_LEVELS[level][1];
-  for (const i of order) {
-    if (removed >= want) break;
-    const keep = puz[i]; puz[i] = 0;
-    if (sdkSolve(puz.slice(), 2) !== 1) puz[i] = keep; else removed++;
-  }
-  return { level, sol, given: puz.map(Boolean), cur: puz.slice(), sel: -1, start: Date.now(), mistakes: 0, won: false, time: 0 };
-}
-setInterval(() => { const el = document.getElementById('sdkTime'), g = S.sdk; if (el && g && !g.won) el.textContent = clock((Date.now() - g.start) / 1000); }, 1000);
-function viewSudoku(back) {
-  const g = S.sdk ||= sdkNew('easy'), sel = g.sel, sv = sel >= 0 ? g.cur[sel] : 0;
-  const best = Number(lsGet('vs_sudoku_' + g.level)) || 0;
-  const same = i => sel >= 0 && (Math.floor(i / 9) === Math.floor(sel / 9) || i % 9 === sel % 9 || (Math.floor(i / 27) === Math.floor(sel / 27) && Math.floor(i % 9 / 3) === Math.floor(sel % 9 / 3)));
-  const left = d => 9 - g.cur.filter(x => x === d).length;
-  return `<div class="card pad"><div class="row">${back}<h1 class="h grow">Судоку</h1><div class="g-score"><span>Время</span><b id="sdkTime">${clock((g.won ? g.time : Date.now() - g.start) / 1000)}</b></div><div class="g-score"><span>Ошибки</span><b>${g.mistakes}</b></div></div>
-      <p class="muted small" style="margin:8px 0 0">Заполните поле так, чтобы в каждой строке, столбце и квадрате 3×3 были цифры от 1 до 9. Рекорд (${SDK_LEVELS[g.level][0].toLowerCase()}): ${best ? clock(best) : '—'}</p></div>
-    <div class="card pad g2048-wrap"><div class="seg sdk-lv">${Object.entries(SDK_LEVELS).map(([k, [l]]) => `<button class="${g.level === k ? 'on' : ''}" data-act="sdknew" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="sdk" role="grid" aria-label="Поле судоку">${g.cur.map((v, i) => `<button class="sc ${g.given[i] ? 'giv' : ''} ${i === sel ? 'sel' : same(i) ? 'hl' : ''} ${v && v === sv && i !== sel ? 'same' : ''} ${v && !g.given[i] && v !== g.sol[i] ? 'bad' : ''}" data-act="sdksel" data-i="${i}" aria-label="Клетка ${Math.floor(i / 9) + 1}-${i % 9 + 1}${v ? ': ' + v : ''}">${v || ''}</button>`).join('')}
-        ${g.won ? `<div class="g-over"><b>Решено за ${clock(g.time / 1000)}! 🎉</b><button class="btn" data-act="sdknew" data-v="${g.level}">Новая игра</button></div>` : ''}</div>
-      <div class="sdk-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button class="btn sec" data-act="sdknum" data-v="${d}" ${left(d) ? '' : 'disabled'}><b>${d}</b><span>${left(d) || ''}</span></button>`).join('')}
-        <button class="btn ghost" data-act="sdknum" data-v="0" aria-label="Стереть">⌫</button></div>
-      <div class="row g-pad"><button class="btn ghost" data-act="sdkhint" ${g.won ? 'disabled' : ''}>💡 Подсказка</button><span class="grow"></span><button class="btn ghost" data-act="sdknew" data-v="${g.level}">Заново</button></div></div>`;
-}
-function sdkPut(d) {
-  const g = S.sdk; if (!g || g.won || g.sel < 0 || g.given[g.sel]) return;
-  g.cur[g.sel] = d;
-  if (d && d !== g.sol[g.sel]) g.mistakes++;
-  if (g.cur.every((v, i) => v === g.sol[i])) {
-    g.won = true; g.time = Date.now() - g.start;
-    const k = 'vs_sudoku_' + g.level, best = Number(lsGet(k)) || 0, sec = Math.round(g.time / 1000);
-    if (!best || sec < best) { lsSet(k, String(sec)); toast('🏆 Новый рекорд!'); }
-  }
-  render();
-}
-function sdkAction(act, b) {
-  const g = S.sdk;
-  if (act === 'sdknew') { S.sdk = sdkNew(b.dataset.v || 'easy'); render(); }
-  else if (act === 'sdksel') { g.sel = Number(b.dataset.i); render(); }
-  else if (act === 'sdknum') sdkPut(Number(b.dataset.v));
-  else if (act === 'sdkhint') {
-    let i = g.sel >= 0 && !g.given[g.sel] && g.cur[g.sel] !== g.sol[g.sel] ? g.sel : g.cur.findIndex((v, k) => v !== g.sol[k]);
-    if (i < 0) return; g.sel = i; g.mistakes++; sdkPut(g.sol[i]); toast('💡 Подсказка стоит одну ошибку');
-  }
-}
-
 /* ---------- 6.5: горячие клавиши — окно по «?» ---------- */
 function keysOverlay() {
   const rows = [['Везде', [['Ctrl/⌘ + K', 'быстрый поиск разделов и людей'], ['?', 'эта подсказка'], ['Esc', 'закрыть окно, меню или плеер']]],
     ['Плеер (открыт на весь экран)', [['Пробел', 'пауза / играть'], ['← →', 'перемотка на 5 секунд'], ['Shift + ← →', 'предыдущий / следующий трек'], ['↑ ↓', 'громкость'], ['M', 'без звука']]],
-    ['Калькулятор', [['0–9 + − * / ( ) %', 'ввод'], ['Enter', 'посчитать'], ['Backspace', 'стереть'], ['Esc', 'очистить']]],
-    ['Игры', [['Стрелки', '2048, змейка, выбор клетки в судоку'], ['1–9, Backspace', 'цифра в судоку']]],
     ['Итоги', [['← → , пробел', 'листать слайды']]]];
   return `<div class="ov" data-act="keysx"><div class="ov-in modal keys-modal" data-stop="1"><div class="row"><b class="grow h">Горячие клавиши</b><button class="icon-btn" data-act="keysx" aria-label="Закрыть">✕</button></div>
     ${rows.map(([h, l]) => `<div class="keys-sec"><div class="small muted">${h}</div>${l.map(([k, t]) => `<div class="keys-row"><kbd>${k}</kbd><span>${t}</span></div>`).join('')}</div>`).join('')}</div></div>`;
@@ -4190,24 +3910,6 @@ document.addEventListener('keydown', e => {
   if (S.keys) { if (e.key === 'Escape') { S.keys = false; render(); } return; }
   if (typing || S.pal || S.recap || S.fullPlayer) return;
   if (e.key === '?') { e.preventDefault(); S.keys = true; render(); return; }
-  if (S.view === 'calc') {
-    const map = { '*': '×', '/': '÷', '-': '−', '+': '+', '(': '(', ')': ')', '%': '%', '^': '^', '.': ',', ',': ',' };
-    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); calcAction('calck', e.key); }
-    else if (map[e.key]) { e.preventDefault(); calcAction('calck', map[e.key]); }
-    else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calcAction('calceq'); }
-    else if (e.key === 'Backspace') { e.preventDefault(); calcAction('calcbs'); }
-    else if (e.key === 'Escape' || e.key === 'Delete') calcAction('calcc');
-  }
-  if (S.view === 'games' && S.game === 'sudoku' && S.sdk) {
-    const g = S.sdk;
-    if (/^[1-9]$/.test(e.key)) { e.preventDefault(); sdkPut(Number(e.key)); }
-    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); sdkPut(0); }
-    else if (e.key.startsWith('Arrow')) {
-      e.preventDefault(); const s = g.sel < 0 ? 40 : g.sel, r = Math.floor(s / 9), c = s % 9;
-      const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
-      g.sel = ((r + dr + 9) % 9) * 9 + (c + dc + 9) % 9; render();
-    }
-  }
 });
 // черновик записи: текст из поля новой записи сохраняется на устройстве и возвращается, если уйти со страницы
 document.addEventListener('input', e => { if (e.target.id === 'postText') lsSet('vs_draft', e.target.value.slice(0, 4000)); });
@@ -4790,16 +4492,18 @@ document.addEventListener('touchend', () => {
 // поле сообщения: пока пусто — микрофон, когда есть текст — кнопка «отправить»
 document.addEventListener('input', e => { if (e.target.id === 'msgInput') e.target.closest('form')?.classList.toggle('has-text', !!e.target.value.trim()); });
 /* 7.0: окно «Что нового» */
-const WN_VER = '9.1';
+const WN_VER = '9.9';
 const WN_ITEMS = [
-  ['🎨', 'Новый дизайн «Тёплый»', 'Кремовый фон, коралловый акцент, шрифт Manrope и удобная боковая панель. Material You и «Газета» остались в настройках.', 'settings', 'Настройки'],
-  ['↩️', 'Всё вернулось', 'Тексты песен, анимации, истории, сервисы, игры, клубы, эфиры — всё на месте, как в 8.0, только в новом оформлении.', 'apps', 'Сервисы'],
-  ['👻', 'Deleted Account', 'У заблокированных вместо имени и аватарки — «Deleted Account», а их фото, видео, музыка и подарки закрыты.', '', ''],
-  ['📞', 'Звонки, кружки и клипы', 'Звонки голосом и по видео, видеокружки, комментарии к клипам — всё, что было в 8.0, работает.', 'im', 'В чаты'],
+  ['✨', 'Новый дизайн «Сияние»', 'Градиент от синего к фиолетовому, мягкие карточки и шрифт Onest. Старые дизайны остались в настройках.', 'settings', 'Настройки'],
+  ['🟢', 'Друзья в сети', 'Сверху ленты — кто из друзей сейчас онлайн. Нажмите, чтобы сразу написать.', 'feed', 'В ленту'],
+  ['🎈', 'Скоро дни рождения', 'Лента заранее напомнит, у кого из друзей праздник на этой неделе.', '', ''],
+  ['🤝', 'Возможно, вы знакомы', 'Друзья ваших друзей прямо в ленте — добавляйте одной кнопкой.', 'friends', 'Друзья'],
+  ['📈', 'Тренды недели', 'Самые популярные хэштеги — нажмите, чтобы посмотреть записи.', '', ''],
+  ['🧹', 'Без лишнего', 'Убрали калькулятор, таймер, жребий, гороскоп и игры — остались соцсеть, музыка, видео и сервисы.', 'apps', 'Сервисы'],
 ];
 function whatsNewModal() {
   return `<div class="ov wn-ov" data-act="wnclose"><div class="ov-in modal wn" data-stop="1" role="dialog" aria-label="Что нового">
-    <div class="wn-head"><i></i><i></i><i></i><span class="wn-kick">Обновление</span><b class="wn-title">VСмске 9.1</b><span class="wn-sub">Новый дизайн — и всё, что было, на месте</span>
+    <div class="wn-head"><i></i><i></i><i></i><span class="wn-kick">Обновление</span><b class="wn-title">VСмске ${WN_VER}</b><span class="wn-sub">Новый дизайн и главное для общения</span>
       <button class="icon-btn wn-x" data-act="wnclose" aria-label="Закрыть">✕</button></div>
     <div class="wn-list">${WN_ITEMS.map(([e, t, d, href, btn]) => `<div class="wn-item"><span class="wn-ic">${e}</span><span class="grow"><b>${t}</b><span>${tagify(d)}</span></span>
       ${href ? `<button class="btn sec small" data-act="wngo" data-href="${href}">${btn}</button>` : ''}</div>`).join('')}</div>
@@ -4822,37 +4526,6 @@ function viewRadio() {
     <div class="radio-grid">${RADIO.map((st, i) => { const on = cur?.radio && cur.id === st.id, playing = on && !player.audio.paused;
       return `<button class="radio-card ${on ? 'on' : ''}" data-act="radioplay" data-i="${i}" style="--rc:${st.c}"><span class="radio-ico">${playing ? I.pause : I.play}</span><b>${esc(st.title)}</b><span class="small">${esc(st.artist)}</span>${playing ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}</button>`; }).join('')}</div>
     <p class="hint" style="text-align:center">Если станция не включается, значит, её эфир сейчас недоступен — попробуйте другую.</p>`;
-}
-
-/* ---------- ВС Гороскоп (шуточный: прогноз собирается из фраз по дате и знаку) ---------- */
-const SIGNS = [['aries', '♈', 'Овен', '21.03–19.04'], ['taurus', '♉', 'Телец', '20.04–20.05'], ['gemini', '♊', 'Близнецы', '21.05–20.06'], ['cancer', '♋', 'Рак', '21.06–22.07'],
-  ['leo', '♌', 'Лев', '23.07–22.08'], ['virgo', '♍', 'Дева', '23.08–22.09'], ['libra', '♎', 'Весы', '23.09–22.10'], ['scorpio', '♏', 'Скорпион', '23.10–21.11'],
-  ['sagittarius', '♐', 'Стрелец', '22.11–21.12'], ['capricorn', '♑', 'Козерог', '22.12–19.01'], ['aquarius', '♒', 'Водолей', '20.01–18.02'], ['pisces', '♓', 'Рыбы', '19.02–20.03']];
-const HORO = {
-  day: ['День подходит для смелых решений.', 'Звёзды советуют не торопиться и всё взвесить.', 'Сегодня всё получится легче, чем вы думаете.', 'Хороший день, чтобы закончить старые дела.', 'Удача на вашей стороне — пользуйтесь.', 'Возможны приятные сюрпризы ближе к вечеру.', 'Лучше провести день спокойно и без суеты.', 'Новые знакомства принесут пользу.'],
-  love: ['В отношениях — тепло и понимание.', 'Сделайте близкому человеку маленький подарок.', 'Не спорьте по пустякам — оно того не стоит.', 'Кто-то давно хочет с вами поговорить.', 'Романтический вечер будет кстати.', 'Время откровенных разговоров.'],
-  work: ['На работе или учёбе вас похвалят.', 'Неожиданная идея решит старую задачу.', 'Не берите на себя слишком много.', 'Хороший день для планов на месяц.', 'Коллеги будут рады помочь — просто попросите.', 'Отложите важные покупки на пару дней.'],
-  tip: ['Выпейте стакан воды и улыбнитесь.', 'Позвоните другу, с которым давно не общались.', 'Прогуляйтесь хотя бы 20 минут.', 'Выложите запись на VСмске — её оценят.', 'Ложитесь спать пораньше.', 'Наведите порядок на рабочем столе.', 'Послушайте новую музыку в ВС Музыке.'],
-  color: ['синий', 'зелёный', 'красный', 'золотой', 'фиолетовый', 'белый', 'оранжевый', 'бирюзовый'],
-};
-function horo(sign) {
-  let h = 0; const key = sign + new Date().toDateString();
-  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const pick = (arr, k) => arr[(h >>> k) % arr.length];
-  return { day: pick(HORO.day, 1), love: pick(HORO.love, 4), work: pick(HORO.work, 7), tip: pick(HORO.tip, 10), color: pick(HORO.color, 13), num: (h % 99) + 1, mood: (h >>> 3) % 5 + 1 };
-}
-function signOf(bday) {
-  if (!bday) return null; const [, m, d] = bday.split('-').map(Number), md = m * 100 + d;
-  const edges = [[120, 'capricorn'], [219, 'aquarius'], [321, 'pisces'], [420, 'aries'], [521, 'taurus'], [621, 'gemini'], [723, 'cancer'], [823, 'leo'], [923, 'virgo'], [1023, 'libra'], [1122, 'scorpio'], [1222, 'sagittarius']];
-  for (const [e, sg] of edges) if (md < e) return sg; return 'capricorn';
-}
-function viewHoro() {
-  const sel = S.sign || signOf(S.me.bday) || 'aries', sg = SIGNS.find(x => x[0] === sel), h = horo(sel);
-  return `<div class="card pad"><h1 class="h brandh">ВС Гороскоп</h1><div class="muted small">Шуточный прогноз на ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${signOf(S.me.bday) ? '' : ' · укажите день рождения в профиле, и знак выберется сам'}</div></div>
-    <div class="sign-grid">${SIGNS.map(([k, e, n]) => `<button class="${k === sel ? 'on' : ''}" data-act="sign" data-s="${k}"><span>${e}</span>${n}</button>`).join('')}</div>
-    <div class="card pad horo"><div class="row"><span class="horo-sign">${sg[1]}</span><div class="grow"><h2 class="h">${sg[2]}</h2><div class="muted small">${sg[3]}</div></div><div class="horo-mood" title="Настроение дня">${'★'.repeat(h.mood)}${'☆'.repeat(5 - h.mood)}</div></div>
-      <p><b>Общее.</b> ${h.day}</p><p><b>Любовь.</b> ${h.love}</p><p><b>Дела.</b> ${h.work}</p><p><b>Совет дня.</b> ${h.tip}</p>
-      <div class="row muted small" style="gap:16px;flex-wrap:wrap"><span>Число удачи: <b>${h.num}</b></span><span>Цвет дня: <b>${h.color}</b></span></div></div>`;
 }
 
 /* ---------- ВС Маркет ---------- */
@@ -5067,177 +4740,6 @@ function viewWeather() {
   return `<div class="card pad"><h1 class="h brandh" style="margin-bottom:10px">ВС Погода</h1>${form}</div>${body}`;
 }
 
-/* ---------- ВС Игры: 2048 и крестики-нолики ---------- */
-function g2048New() { const g = { grid: Array(16).fill(0), score: 0, over: false, won: false }; g2048Add(g); g2048Add(g); return g; }
-function g2048Add(g) { const free = g.grid.map((v, i) => v ? -1 : i).filter(i => i >= 0); if (free.length) g.grid[free[Math.floor(Math.random() * free.length)]] = Math.random() < 0.9 ? 2 : 4; }
-function g2048Move(dir) { // 0 влево, 1 вправо, 2 вверх, 3 вниз
-  const g = S.g2048; if (!g || g.over) return;
-  const before = g.grid.join(',');
-  for (let r = 0; r < 4; r++) {
-    const idx = [0, 1, 2, 3].map(k => dir < 2 ? r * 4 + (dir === 0 ? k : 3 - k) : (dir === 2 ? k : 3 - k) * 4 + r);
-    const line = idx.map(i => g.grid[i]).filter(Boolean), out = [];
-    for (let i = 0; i < line.length; i++) {
-      if (line[i] === line[i + 1]) { out.push(line[i] * 2); g.score += line[i] * 2; if (line[i] * 2 === 2048) g.won = true; i++; } else out.push(line[i]);
-    }
-    idx.forEach((i, k) => { g.grid[i] = out[k] || 0; });
-  }
-  if (g.grid.join(',') === before) return;
-  g2048Add(g);
-  const can = g.grid.some((v, i) => !v || (i % 4 < 3 && v === g.grid[i + 1]) || (i < 12 && v === g.grid[i + 4]));
-  if (!can) g.over = true;
-  if (g.score > Number(lsGet('vs_2048') || 0)) lsSet('vs_2048', String(g.score));
-  render();
-}
-const TTT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-const tttWin = b => { for (const [a, c, d] of TTT_LINES) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.every(Boolean) ? 'draw' : null; };
-function tttBest(b, who) { // минимакс: компьютер — O
-  const w = tttWin(b); if (w === 'O') return { s: 1 }; if (w === 'X') return { s: -1 }; if (w === 'draw') return { s: 0 };
-  let best = { s: who === 'O' ? -2 : 2 };
-  b.forEach((v, i) => { if (v) return; b[i] = who; const r = tttBest(b, who === 'O' ? 'X' : 'O'); b[i] = '';
-    if (who === 'O' ? r.s > best.s : r.s < best.s) best = { s: r.s, i }; });
-  return best;
-}
-function viewGames() {
-  const back = `<a class="icon-btn" href="#games" aria-label="Все игры">${I.back}</a>`;
-  if (S.game === '2048') {
-    const g = S.g2048 ||= g2048New(), best = Number(lsGet('vs_2048') || 0);
-    return `<div class="card pad"><div class="row">${back}<h1 class="h grow">2048</h1><div class="g-score"><span>Счёт</span><b>${g.score}</b></div><div class="g-score"><span>Рекорд</span><b>${best}</b></div></div>
-        <p class="muted small" style="margin:8px 0 0">Сдвигайте плитки стрелками или свайпом. Одинаковые числа складываются. Цель — 2048!</p></div>
-      <div class="card pad g2048-wrap"><div class="g2048" id="g2048">${g.grid.map(v => `<div class="t t${Math.min(v, 4096)}">${v || ''}</div>`).join('')}
-        ${g.over ? `<div class="g-over"><b>Игра окончена</b><button class="btn" data-act="g2048new">Ещё раз</button></div>` : ''}</div>
-        <div class="row g-pad"><button class="btn sec" data-act="g2048mv" data-d="0">←</button><button class="btn sec" data-act="g2048mv" data-d="2">↑</button><button class="btn sec" data-act="g2048mv" data-d="3">↓</button><button class="btn sec" data-act="g2048mv" data-d="1">→</button>
-          <span class="grow"></span><button class="btn ghost" data-act="g2048new">Заново</button></div></div>`;
-  }
-  if (S.game === 'snake') {
-    if (!snake) setTimeout(snakeNew, 0); else setTimeout(snakeDraw, 0);
-    const g = snake || { score: 0, over: false, started: false };
-    return `<div class="card pad"><div class="row">${back}<h1 class="h grow">Змейка</h1><div class="g-score"><span>Счёт</span><b id="snScore">${g.score}</b></div><div class="g-score"><span>Рекорд</span><b>${Number(lsGet('vs_snake') || 0)}</b></div></div>
-        <p class="muted small" style="margin:8px 0 0">Стрелки, свайп или кнопки. Ешьте яблоки и не врезайтесь в стены и в себя.</p></div>
-      <div class="card pad g2048-wrap"><div class="snake-wrap"><canvas id="snake" width="432" height="432" aria-label="Поле змейки"></canvas>
-        ${g.over ? `<div class="g-over"><b>Счёт: ${g.score}</b><button class="btn" data-act="snakenew">Ещё раз</button></div>` : !g.started ? `<div class="g-over light-over"><b>Нажмите стрелку, чтобы начать</b></div>` : ''}</div>
-        <div class="row g-pad"><button class="btn sec" data-act="snaketurn" data-d="0">←</button><button class="btn sec" data-act="snaketurn" data-d="2">↑</button><button class="btn sec" data-act="snaketurn" data-d="3">↓</button><button class="btn sec" data-act="snaketurn" data-d="1">→</button>
-          <span class="grow"></span><button class="btn ghost" data-act="snakenew">Заново</button></div></div>`;
-  }
-  if (S.game === 'mines') {
-    const g = S.mines ||= minesNew(), flags = g.cells.filter(c => c.flag).length;
-    return `<div class="card pad"><div class="row">${back}<h1 class="h grow">Сапёр</h1><div class="g-score"><span>Мины</span><b>${g.m - flags}</b></div></div>
-        <p class="muted small" style="margin:8px 0 0">Открывайте клетки. Цифра — сколько мин рядом. Включите «Флажок», чтобы пометить мину.</p></div>
-      <div class="card pad g2048-wrap"><div class="mines" style="--n:${g.n}">${g.cells.map((c, i) => `<button class="mc ${c.open ? 'open' : ''} ${c.open && c.mine ? 'boom' : ''}" data-act="minesopen" data-i="${i}" ${g.over ? 'disabled' : ''} data-n="${c.open && !c.mine ? c.near : ''}">${c.open ? (c.mine ? '💣' : c.near || '') : c.flag ? '🚩' : ''}</button>`).join('')}</div>
-        ${g.over ? `<div class="row"><b>${g.won ? `Победа за ${g.time} с! 🎉` : 'Бах! Вы подорвались 💥'}</b><button class="btn" data-act="minesnew">Ещё раз</button></div>` : ''}
-        <div class="row g-pad"><button class="btn ${g.flagMode ? '' : 'sec'}" data-act="minesflag">🚩 Флажок${g.flagMode ? ': вкл' : ''}</button><span class="grow"></span><button class="btn ghost" data-act="minesnew">Заново</button></div></div>`;
-  }
-  if (S.game === 'memory') {
-    const g = S.mem ||= memNew();
-    return `<div class="card pad"><div class="row">${back}<h1 class="h grow">Мемори</h1><div class="g-score"><span>Ходы</span><b>${g.moves}</b></div><div class="g-score"><span>Рекорд</span><b>${lsGet('vs_memory') || '—'}</b></div></div>
-        <p class="muted small" style="margin:8px 0 0">Переворачивайте по две карточки и найдите все пары.</p></div>
-      <div class="card pad g2048-wrap"><div class="mem">${g.deck.map((c, i) => `<button class="mcard ${c.open || c.done ? 'up' : ''} ${c.done ? 'done' : ''}" data-act="memflip" data-i="${i}" aria-label="Карточка ${i + 1}"><span>${c.open || c.done ? c.e : ''}</span></button>`).join('')}</div>
-        ${g.won ? `<div class="row"><b>Все пары за ${g.moves} ходов! 🎉</b><button class="btn" data-act="memnew">Ещё раз</button></div>` : `<div class="row g-pad"><span class="grow"></span><button class="btn ghost" data-act="memnew">Заново</button></div>`}</div>`;
-  }
-  if (S.game === 'sudoku') return viewSudoku(back);
-  if (S.game === 'ttt') {
-    const t = S.ttt ||= { b: Array(9).fill(''), wins: 0, losses: 0, draws: 0 }, w = tttWin(t.b);
-    return `<div class="card pad"><div class="row">${back}<h1 class="h grow">Крестики-нолики</h1></div>
-        <p class="muted small" style="margin:8px 0 0">Вы — ✕, компьютер — ○. Победы ${t.wins} · ничьи ${t.draws} · поражения ${t.losses}</p></div>
-      <div class="card pad"><div class="ttt">${t.b.map((v, i) => `<button class="ttt-c" data-act="tttmv" data-i="${i}" ${v || w ? 'disabled' : ''}>${v === 'X' ? '✕' : v === 'O' ? '○' : ''}</button>`).join('')}</div>
-        ${w ? `<div class="row" style="justify-content:center;margin-top:14px"><b>${w === 'X' ? 'Вы победили! 🎉' : w === 'O' ? 'Компьютер победил' : 'Ничья'}</b><button class="btn" data-act="tttnew">Ещё раз</button></div>` : ''}</div>`;
-  }
-  return `<div class="card pad"><h1 class="h brandh">ВС Игры</h1></div>
-    <div class="app-grid">
-      <a class="app-tile c-game" href="#games/2048"><span class="app-ico g-ico">2048</span><b>2048</b><span class="muted small">Рекорд: ${Number(lsGet('vs_2048') || 0)}</span></a>
-      <a class="app-tile c-ask" href="#games/ttt"><span class="app-ico g-ico">✕○</span><b>Крестики-нолики</b><span class="muted small">Против компьютера</span></a>
-      <a class="app-tile c-album" href="#games/snake"><span class="app-ico g-ico">🐍</span><b>Змейка</b><span class="muted small">Рекорд: ${Number(lsGet('vs_snake') || 0)}</span></a>
-      <a class="app-tile c-disk" href="#games/mines"><span class="app-ico g-ico">💣</span><b>Сапёр</b><span class="muted small">Поле 9×9, 10 мин</span></a>
-      <a class="app-tile c-calc" href="#games/sudoku"><span class="app-ico g-ico">🔢</span><b>Судоку</b><span class="muted small">Три уровня · рекорд ${lsGet('vs_sudoku_easy') ? clock(Number(lsGet('vs_sudoku_easy'))) : '—'}</span></a>
-      <a class="app-tile c-horo" href="#games/memory"><span class="app-ico g-ico">🃏</span><b>Мемори</b><span class="muted small">Найди пары · рекорд ${lsGet('vs_memory') || '—'} ходов</span></a>
-    </div>`;
-}
-
-/* Змейка: игра рисуется прямо в canvas, без перерисовки страницы */
-const SN = 18;
-let snake = null, snakeTimer = null;
-function snakeNew() { snake = { body: [[8, 9], [7, 9], [6, 9]], dir: [1, 0], next: [1, 0], food: [13, 9], score: 0, over: false, started: false }; snakeDraw(); }
-function snakeFood() { let f; do { f = [Math.floor(Math.random() * SN), Math.floor(Math.random() * SN)]; } while (snake.body.some(([x, y]) => x === f[0] && y === f[1])); snake.food = f; }
-function snakeTick() {
-  const g = snake; if (!g || g.over) return;
-  g.dir = g.next;
-  const h = [g.body[0][0] + g.dir[0], g.body[0][1] + g.dir[1]];
-  if (h[0] < 0 || h[1] < 0 || h[0] >= SN || h[1] >= SN || g.body.some(([x, y]) => x === h[0] && y === h[1])) {
-    g.over = true; clearInterval(snakeTimer); snakeTimer = null;
-    if (g.score > Number(lsGet('vs_snake') || 0)) lsSet('vs_snake', String(g.score));
-    render(); return;
-  }
-  g.body.unshift(h);
-  if (h[0] === g.food[0] && h[1] === g.food[1]) { g.score++; snakeFood(); const el = document.getElementById('snScore'); if (el) el.textContent = g.score; }
-  else g.body.pop();
-  snakeDraw();
-}
-function snakeDraw() {
-  const cv = document.getElementById('snake'); if (!cv || !snake) return;
-  const ctx = cv.getContext('2d'), c = cv.width / SN, css = getComputedStyle(document.documentElement);
-  ctx.fillStyle = css.getPropertyValue('--surface-2').trim() || '#eee'; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = '#E2553F'; ctx.beginPath(); ctx.arc((snake.food[0] + .5) * c, (snake.food[1] + .5) * c, c * .38, 0, 7); ctx.fill();
-  snake.body.forEach(([x, y], i) => { ctx.fillStyle = i ? (css.getPropertyValue('--accent').trim() || '#2F44D0') : '#1F8A5B'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x * c + 1, y * c + 1, c - 2, c - 2, 5) : ctx.rect(x * c + 1, y * c + 1, c - 2, c - 2); ctx.fill(); });
-}
-function snakeTurn(d) {
-  const g = snake; if (!g || g.over) return;
-  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]], nd = dirs[d];
-  if (nd[0] === -g.dir[0] && nd[1] === -g.dir[1]) return;
-  g.next = nd;
-  if (!g.started) { g.started = true; snakeTimer = setInterval(snakeTick, 140); render(); }
-}
-
-/* Сапёр */
-function minesNew() {
-  const n = 9, m = 10, cells = Array.from({ length: n * n }, () => ({ mine: false, open: false, flag: false, near: 0 }));
-  let k = 0; while (k < m) { const i = Math.floor(Math.random() * n * n); if (!cells[i].mine) { cells[i].mine = true; k++; } }
-  cells.forEach((c, i) => { c.near = nbrs(i, n).filter(j => cells[j].mine).length; });
-  return { n, m, cells, over: false, won: false, flagMode: false, first: true, start: 0 };
-}
-function nbrs(i, n) { const x = i % n, y = Math.floor(i / n), out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < n && b < n) out.push(b * n + a); } return out; }
-function minesOpen(i) {
-  const g = S.mines; if (!g || g.over) return; const c = g.cells[i]; if (c.open) return;
-  if (g.flagMode) { c.flag = !c.flag; return; }
-  if (c.flag) return;
-  if (g.first) { // первый ход никогда не на мину
-    g.first = false; g.start = Date.now();
-    if (c.mine) { c.mine = false; const free = g.cells.findIndex((x, j) => !x.mine && j !== i); g.cells[free].mine = true; g.cells.forEach((x, j) => { x.near = nbrs(j, g.n).filter(t => g.cells[t].mine).length; }); }
-  }
-  if (c.mine) { g.over = true; g.cells.forEach(x => { if (x.mine) x.open = true; }); return; }
-  const stack = [i];
-  while (stack.length) { const j = stack.pop(), x = g.cells[j]; if (x.open || x.flag) continue; x.open = true; if (!x.near) nbrs(j, g.n).forEach(t => { if (!g.cells[t].open && !g.cells[t].mine) stack.push(t); }); }
-  if (g.cells.every(x => x.mine || x.open)) { g.over = true; g.won = true; g.time = Math.round((Date.now() - g.start) / 1000); }
-}
-
-/* Мемори */
-const MEM_EMOJI = ['🐶', '🐱', '🦊', '🐼', '🐸', '🦁', '🐵', '🐙'];
-function memNew() { const deck = [...MEM_EMOJI, ...MEM_EMOJI].map(e => ({ e, open: false, done: false })).sort(() => Math.random() - .5); return { deck, moves: 0, pick: [], won: false }; }
-function memFlip(i) {
-  const g = S.mem; if (!g || g.won || g.pick.length === 2) return; const c = g.deck[i]; if (c.open || c.done) return;
-  c.open = true; g.pick.push(i);
-  if (g.pick.length === 2) {
-    g.moves++;
-    const [a, b] = g.pick;
-    if (g.deck[a].e === g.deck[b].e) { g.deck[a].done = g.deck[b].done = true; g.pick = []; if (g.deck.every(x => x.done)) { g.won = true; const best = Number(lsGet('vs_memory') || 0); if (!best || g.moves < best) lsSet('vs_memory', String(g.moves)); } }
-    else setTimeout(() => { g.deck[a].open = g.deck[b].open = false; g.pick = []; render(); }, 800);
-  }
-}
-// управление 2048 с клавиатуры и свайпом
-document.addEventListener('keydown', e => {
-  if (S.view !== 'games' || !['2048', 'snake'].includes(S.game) || e.target.closest?.('input,textarea')) return;
-  const d = { ArrowLeft: 0, ArrowRight: 1, ArrowUp: 2, ArrowDown: 3 }[e.key];
-  if (d !== undefined) { e.preventDefault(); S.game === 'snake' ? snakeTurn(d) : g2048Move(d); }
-});
-let touch0 = null;
-document.addEventListener('touchstart', e => { if (e.target.closest?.('#g2048,#snake')) touch0 = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
-document.addEventListener('touchmove', e => { if (touch0 && e.target.closest?.('#g2048,#snake')) e.preventDefault(); }, { passive: false });
-document.addEventListener('touchend', e => {
-  if (!touch0) return;
-  const dx = e.changedTouches[0].clientX - touch0[0], dy = e.changedTouches[0].clientY - touch0[1]; touch0 = null;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-  const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 1) : (dy < 0 ? 2 : 3);
-  S.game === 'snake' ? snakeTurn(dir) : g2048Move(dir);
-});
-
 /* Гости и хэштеги */
 function viewGuests() {
   const list = cache.guests.map(g => ({ u: U(g.id), at: g.at })).filter(x => x.u && !x.u.deleted);
@@ -5282,11 +4784,31 @@ function viewFeed() {
   const recapCard = lsGet('vs_recap_seen') === recapMonth() ? '' : `<div class="card recap-card"><button class="recap-open" data-act="recap"><span class="recap-ico">✨</span>
     <span class="grow"><b>Твои итоги в VСмске готовы</b><span class="small">Лайки, лучшая запись, главный фанат — смотри как в Wrapped</span></span><span class="recap-go">Смотреть</span></button>
     <button class="icon-btn recap-hide" data-act="recaphide" aria-label="Скрыть">✕</button></div>`;
-  return `${storiesBar()}${liveNowCard()}${recapCard}${bdays.length ? `<div class="card pad bday-card"><b>🎂 Сегодня день рождения</b>
+  // 9.9: в ленте — друзья в сети, ближайшие дни рождения, «Возможно, вы знакомы» и тренды недели (всё из уже загруженных данных, без новых запросов к базе)
+  const online = fr.map(U).filter(u => u && !u.banned && isOnline(u)).slice(0, 20);
+  const soon = fr.map(U).filter(u => u && !u.banned && u.bday && !isBdayToday(u.bday)).map(u => ({ u, d: bdayIn(u.bday) })).filter(x => x.d > 0 && x.d <= 7).sort((a, b) => a.d - b.d).slice(0, 5);
+  const extras = [];
+  if (!S.loading && S.feedTab !== 'top') {
+    const sug = lsGet('vs_sug_hide') === new Date().toDateString() ? [] : suggestions().slice(0, 4);
+    if (sug.length) extras.push([3, `<div class="card pad feed-sug"><div class="row"><b class="grow">Возможно, вы знакомы</b><button class="icon-btn" data-act="sughide" aria-label="Скрыть на сегодня">✕</button></div>
+      <div class="sug-row">${sug.map(({ u, n }) => `<div class="sug">${avatar(u, 64)}${nameLink(u)}<span class="muted small">${n} ${plural(n, 'общий друг', 'общих друга', 'общих друзей')}</span>
+        <button class="btn small" data-act="addfriend" data-id="${esc(u.id)}">Добавить</button></div>`).join('')}</div></div>`]);
+    const tags = new Map();
+    [...cache.feed.values()].flat().filter(p => ms(p.createdAt) >= weekAgo).forEach(p => (p.tags || []).forEach(t => tags.set(t, (tags.get(t) || 0) + 1 + (p.likes || []).length / 5)));
+    const trends = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (trends.length >= 3) extras.push([8, `<div class="card pad feed-trends"><b>📈 Тренды недели</b><div class="trend-row">${trends.map(([t], i) =>
+      `<a class="trend" href="#tag/${encodeURIComponent(t)}"><span class="muted small">${i + 1}</span>#${esc(t)}</a>`).join('')}</div></div>`]);
+  }
+  const withExtras = list => { const out = list.map(postCard); extras.slice().reverse().forEach(([at, html]) => out.splice(Math.min(at, out.length), 0, html)); return out.join(''); };
+  return `${storiesBar()}${liveNowCard()}${recapCard}${online.length ? `<div class="card pad feed-online"><b>Друзья в сети <span class="muted">${online.length}</span></b>
+      <div class="online-row">${online.map(u => `<a class="online-u" href="#im/${esc(u.id)}" title="Написать">${avatar(u, 52, false)}<span class="small">${esc(String(u.name || '').split(' ')[0])}</span></a>`).join('')}</div></div>` : ''}
+  ${bdays.length ? `<div class="card pad bday-card"><b>🎂 Сегодня день рождения</b>
       ${bdays.map(u => `<div class="row">${avatar(u, 36)}<span class="grow">${nameLink(u)}</span><a class="btn sec small" href="#im/${esc(u.id)}">Поздравить</a></div>`).join('')}</div>` : ''}
+  ${soon.length ? `<div class="card pad bday-soon"><b>🎈 Скоро дни рождения</b>
+      ${soon.map(({ u, d }) => `<div class="row">${avatar(u, 32)}<span class="grow">${nameLink(u)}</span><span class="muted small">${d === 1 ? 'завтра' : 'через ' + d + ' ' + plural(d, 'день', 'дня', 'дней')}</span></div>`).join('')}</div>` : ''}
   ${MD() ? `<button class="md-prompt" data-act="mdcompose">${avatar(S.me, 40, false)}<span>Что у вас нового?</span>${I.photo}</button>` : composer(S.me.id, 'Что у вас нового?')}
   <div class="card"><div class="tabs">${tab('friends', 'Друзья')}${tab('top', '🔥 Популярное')}${tab('all', 'Все записи')}</div></div>
-  ${S.loading ? loadingBox() : posts.length ? posts.map(postCard).join('') :
+  ${S.loading ? loadingBox() : posts.length ? withExtras(posts) :
     `<div class="card empty"><b>${S.feedTab === 'friends' ? 'Здесь появятся записи ваши и ваших друзей' : S.feedTab === 'top' ? 'За неделю пока ничего не залайкали' : 'Пока никто ничего не написал'}</b>
      <span>Напишите первую запись или найдите знакомых.</span><a class="btn sec" href="#people">Найти людей</a></div>`}`;
 }
@@ -5484,6 +5006,8 @@ function allBadges(u, friends, posts, likes) {
 }
 // готовые темы оформления: дизайн + цвет + тема + обои чатов; своей можно поделиться ссылкой /theme/<код>
 const THEMES = [
+  ['nova', 'Сияние', { s: 'nova', a: 'blue', t: 'system', w: 'none' }, ['#3B6BFF', '#8B3DFF']],
+  ['nova-night', 'Сияние ночью', { s: 'nova', a: 'blue', t: 'dark', w: 'night' }, ['#0B0C1A', '#8B3DFF']],
   ['warm', 'Тёплая', { s: 'warm', a: 'blue', t: 'system', w: 'none' }, ['#F6F2EC', '#FF5A2E']],
   ['brand', 'Фирменная', { s: 'material', a: 'blue', t: 'system', w: 'none' }, ['#F4EFFF', '#7C3AED']],
   ['night', 'Ночной город', { s: 'material', a: 'violet', t: 'dark', w: 'night' }, ['#141024', '#A98BFF']],
@@ -6293,12 +5817,6 @@ document.addEventListener('click', async e => {
       case 'liverecx': if (S.liveRec) URL.revokeObjectURL(S.liveRec.url); S.liveRec = null; render(); break;
       case 'livesave': { const r = S.liveRec; if (!r) break; const a = document.createElement('a'); a.href = r.url; a.download = ('Эфир ' + r.title).replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 100) + (/mp4/.test(r.blob.type) ? '.mp4' : '.webm'); document.body.append(a); a.click(); a.remove(); break; }
       case 'livepub': await livePublish(); break;
-      case 'tmtab': case 'tmgo': case 'tmlap': case 'tmreset': case 'tmset': case 'tmcustom': case 'tmskip': tmAction(act, b); break;
-      case 'calck': case 'calcc': case 'calcbs': case 'calceq': case 'calcneg': case 'calcsqrt': calcAction(act, b.dataset.v); break;
-      case 'calch': { const h = calcHist()[Number(b.dataset.i)]; if (h) { S.calc = { e: h.r.replace(',', '.').replace(/[^0-9.\-e]/g, ''), last: h.e + ' =', done: true }; render(); } break; }
-      case 'calchc': lsSet('vs_calc', '[]'); render(); break;
-      case 'dicemode': case 'dicen': case 'diceroll': case 'diceshuf': diceAction(act, b); break;
-      case 'sdknew': case 'sdksel': case 'sdknum': case 'sdkhint': sdkAction(act, b); break;
       case 'keys': S.keys = true; render(); break;
       case 'keysx': S.keys = false; render(); break;
       // ---- ВС Музыка
@@ -6521,24 +6039,6 @@ document.addEventListener('click', async e => {
         render(); break;
       }
       case 'notedel': if (!twoStep('note:' + id)) return; await deleteDoc(doc(db, 'notes', id)); S.noteEdit = null; toast('Заметка удалена'); break;
-      // ---- ВС Игры
-      case 'g2048mv': g2048Move(Number(b.dataset.d)); break;
-      case 'g2048new': S.g2048 = g2048New(); render(); break;
-      case 'snaketurn': snakeTurn(Number(b.dataset.d)); break;
-      case 'snakenew': clearInterval(snakeTimer); snakeTimer = null; snakeNew(); render(); break;
-      case 'minesopen': minesOpen(Number(b.dataset.i)); render(); break;
-      case 'minesflag': S.mines.flagMode = !S.mines.flagMode; render(); break;
-      case 'minesnew': S.mines = minesNew(); render(); break;
-      case 'memflip': memFlip(Number(b.dataset.i)); render(); break;
-      case 'memnew': S.mem = memNew(); render(); break;
-      case 'tttnew': S.ttt.b = Array(9).fill(''); render(); break;
-      case 'tttmv': {
-        const t = S.ttt, i = Number(b.dataset.i); if (!t || t.b[i] || tttWin(t.b)) return;
-        t.b[i] = 'X';
-        if (!tttWin(t.b)) { const m = tttBest(t.b, 'O'); if (m.i !== undefined) t.b[m.i] = 'O'; }
-        const w = tttWin(t.b); if (w === 'X') t.wins++; else if (w === 'O') t.losses++; else if (w === 'draw') t.draws++;
-        render(); break;
-      }
       case 'ovx': S.trackForm = null; S.newRoom = null; S.fwd = null; S.storyDraft = null; S.giftFor = null; S.qr = null; render(); break;
       case 'qr': {
         const url = pageUrl(id === uid() ? S.me : U(id) || { id });
@@ -6695,6 +6195,7 @@ document.addEventListener('click', async e => {
         await bt.commit(); cache.groups.delete(id); toast('Сообщество удалено'); go('clubs'); break;
       }
       case 'addfriend': await friendAdd(id); break;
+      case 'sughide': lsSet('vs_sug_hide', new Date().toDateString()); render(); break;
       case 'cancelreq': await friendCancel(id); break;
       case 'accept': await friendAccept(id); break;
       case 'decline': await friendDecline(id); break;
