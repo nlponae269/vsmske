@@ -3551,6 +3551,104 @@ async function readTags(f) {
   } catch (e) { console.warn('теги не прочитались', e); }
   return out;
 }
+// Черновик живёт отдельно от формы трека до нажатия «Применить».
+function createTrackCover(tf) {
+  const themes = [
+    ['Закат', '#46154e', '#ff8056', '#ffe597'],
+    ['Океан', '#101f60', '#008ab4', '#78ffdc'],
+    ['Сирень', '#260942', '#884eea', '#ffb9f5'],
+    ['Графит', '#090909', '#555961', '#ffffff']
+  ];
+  const d = document.createElement('dialog');
+  d.style.cssText = 'margin:auto;width:min(94vw,410px);max-height:92dvh;overflow:auto;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:20px;padding:18px';
+  d.innerHTML = `<form style="display:grid;gap:12px" method="dialog">
+    <div class="row"><b class="grow">Новая обложка</b><button type="button" class="icon-btn" aria-label="Отмена">✕</button></div>
+    <canvas width="600" height="600" style="width:min(100%,36dvh);height:auto;margin:auto;border-radius:12px" aria-label="Предпросмотр"></canvas>
+    <div style="display:flex;gap:8px">
+      <select class="inp" style="min-width:0" aria-label="Рисунок"><option>Орбита</option><option>Волны</option><option>Градиент</option></select>
+      <select class="inp" style="min-width:0" aria-label="Палитра">${themes.map(([name]) => '<option>'+name+'</option>').join('')}</select>
+    </div>
+    <label class="small">Название на обложке<input class="inp" maxlength="120" value="${esc(tf.title)}"></label>
+    <label class="small">Исполнитель<input class="inp" maxlength="120" value="${esc(tf.artist)}"></label>
+    <label class="row small">Размер текста<input class="grow" type="range" min="36" max="112" value="82"></label>
+    <button class="btn">Применить</button>
+  </form>`;
+  const canvas = d.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const [pattern, palette] = d.querySelectorAll('select');
+  const [title, artist, size] = d.querySelectorAll('input');
+  function draw() {
+    const [_, dark, mid, light] = themes[palette.selectedIndex];
+    const bg = ctx.createLinearGradient(0,600,350,0);
+    bg.addColorStop(0,dark); bg.addColorStop(.72,mid); bg.addColorStop(1,light);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,600,600);
+    ctx.strokeStyle = light;
+    ctx.lineWidth = 3;
+    if (pattern.selectedIndex === 0) {
+      for (let i=0; i<26; i++) {
+        ctx.beginPath();
+        ctx.ellipse(382,198,92+i*9,88+i*3,-.8+i*.036,0,Math.PI*2);
+        ctx.stroke();
+      }
+    } else if (pattern.selectedIndex === 1) {
+      for (let i=0; i<32; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0,90+i*7);
+        ctx.bezierCurveTo(240,470-i*8,350,-180+i*21,600,160+i*6);
+        ctx.stroke();
+      }
+    }
+    const shade = ctx.createLinearGradient(0,190,0,600);
+    shade.addColorStop(0,'transparent'); shade.addColorStop(1,'#000b');
+    ctx.fillStyle = shade; ctx.fillRect(0,0,600,600);
+    ctx.save();
+    ctx.fillStyle = 'white'; ctx.shadowColor = '#000c'; ctx.shadowBlur = 10;
+    let y = 548;
+    // Уменьшаем шрифт, пока все строки не поместятся, включая длинные слова.
+    function caption(text, px, height, weight) {
+      if (!text.trim()) return;
+      let lines;
+      for (;; px--) {
+        ctx.font = weight+' '+px+'px sans-serif';
+        lines = [''];
+        for (const word of text.trim().split(/\s+/)) {
+          const last = lines.length-1, next = (lines[last]+' '+word).trim();
+          if (lines[last] && ctx.measureText(next).width>516) lines.push(word);
+          else lines[last] = next;
+        }
+        if (px<=18 || (lines.length*px*1.14<=height && lines.every(l=>ctx.measureText(l).width<=516))) break;
+      }
+      for (const line of lines.reverse()) {
+        ctx.fillText(line,42,y,516);
+        y -= px*1.14;
+      }
+      y -= 14;
+    }
+    caption(artist.value,32,105,500);
+    caption(title.value,+size.value,260,800);
+    ctx.restore();
+  }
+  d.oninput = draw;
+  d.querySelector('button').onclick = () => d.close();
+  d.onkeydown = e => e.stopPropagation();
+  d.onclose = () => d.remove();
+  d.querySelector('form').onsubmit = e => {
+    e.preventDefault(); e.stopPropagation();
+    draw();
+    const image = canvas.toDataURL('image/jpeg',.88);
+    tf.cover = image.length <= 250000 ? image : canvas.toDataURL('image/jpeg',.65);
+    d.close();
+    render();
+  };
+  document.body.append(d);
+  d.showModal();
+  draw();
+}
+document.addEventListener('input', ({target}) => {
+  if (!S.trackForm) return;
+  if (target.id === 'tfTitle') S.trackForm.title = target.value;
+  if (target.id === 'tfArtist') S.trackForm.artist = target.value;
+});
 function trackFormModal() {
   const tf = S.trackForm, isNew = tf.mode === 'new', cover = tf.cover === undefined ? tf.coverNow : tf.cover;
   return `<div class="ov" data-act="ovx"><div class="ov-in modal track-form" data-stop="1">
@@ -3558,11 +3656,14 @@ function trackFormModal() {
     <form class="tf-body" data-form="trackform">
       <button type="button" class="tf-cover" data-act="tfcover" aria-label="Выбрать обложку">${safeImg(cover) ? `<img src="${esc(cover)}" alt="Обложка">` : `<span>${I.photo}<small>Обложка</small></span>`}</button>
       <div class="tf-fields">
-        <label class="field"><span>Название песни</span><input id="tfTitle" class="inp" maxlength="120" required value="${esc(tf.title)}" placeholder="Например: Кукла колдуна"></label>
-        <label class="field"><span>Исполнитель</span><input id="tfArtist" class="inp" maxlength="120" value="${esc(tf.artist)}" placeholder="Например: Король и Шут"></label>
+        <label class="field"><span>Название песни</span><input id="tfTitle" class="inp" maxlength="120" required value="${esc(tf.title)}" placeholder="Название"></label>
+        <label class="field"><span>Исполнитель</span><input id="tfArtist" class="inp" maxlength="120" value="${esc(tf.artist)}" placeholder="Имя или группа"></label>
         ${cover ? `<button type="button" class="linkbtn small" data-act="tfnocover">Убрать обложку</button>` : ''}
       </div>
-      <p class="hint" style="margin:0;grid-column:1/-1">${isNew && tf.tags ? '✨ Взяли название, исполнителя' + (tf.cover ? ' и обложку' : '') + ' из файла. Проверьте. ' : ''}Пишите как в оригинале — тогда автопоиск найдёт текст с тайм-кодами.</p>
+      <div class="row" style="grid-column:1/-1;flex-wrap:wrap;justify-content:center;gap:16px">
+        <button type="button" class="linkbtn" data-act="tfcreate">Создать обложку</button>
+        <button type="button" class="linkbtn" data-act="tfcover">Загрузить фото</button>
+      </div>
       <button class="btn" style="grid-column:1/-1" ${S.busy ? 'disabled' : ''}>${isNew ? 'Загрузить' : 'Сохранить'}</button>
     </form></div></div>`;
 }
@@ -3595,7 +3696,7 @@ function trackRow(t, i, key, num = false) {
       <button data-act="toff" data-id="${esc(t.id)}">${isOff(t) ? '✕ Убрать из офлайна' : '📥 Сохранить офлайн'}</button>
       ${inMyPl && msort() === 'added' ? `${i > 0 ? `<button data-act="plmove" data-id="${esc(t.id)}" data-d="-1">⬆ Выше</button>` : ''}${i < musicList('pl').length - 1 ? `<button data-act="plmove" data-id="${esc(t.id)}" data-d="1">⬇ Ниже</button>` : ''}` : ''}
       <button data-act="tdl" data-id="${esc(t.id)}">⬇ Скачать</button>
-      ${mine ? `<button data-act="tedit" data-id="${esc(t.id)}">✏️ Название, обложка</button>` : ''}
+      ${mine ? `<button data-act="tedit" data-id="${esc(t.id)}">Изменить трек</button>` : ''}
       ${mine || isSiteAdmin() ? `<button class="danger" data-act="tdel" data-id="${esc(t.id)}">${S.confirm === 'track:' + t.id ? '🗑 Точно удалить?' : '🗑 Удалить трек'}</button>` : ''}
     </div>` : ''}
   </div>`;
@@ -5853,6 +5954,7 @@ document.addEventListener('click', async e => {
       case 'keys': S.keys = true; render(); break;
       case 'keysx': S.keys = false; render(); break;
       // ---- ВС Музыка
+      case 'tfcreate': if (S.trackForm) createTrackCover(S.trackForm); break;
       case 'tfcover': pick('tfcover', 'image/*', false); break;
       case 'tfnocover': if (S.trackForm) { S.trackForm.cover = ''; render(); } break;
       case 'tedit': { S.tmenu = null; const t = id === 'cur' ? curTrack() : trackCache.get(id) || (cache.tracks || []).find(x => x.id === id); if (t && t.ownerId === uid()) openTrackEdit(t); break; }
